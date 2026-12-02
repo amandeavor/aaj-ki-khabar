@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280" viewBox="0 0 720 1280" role="img" aria-label="आज की खबर वेब स्टोरी">
+  <defs>
+    <linearGradient id="aks" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3C372E"/>
+      <stop offset="100%" stop-color="#27251F"/>
+    </linearGradient>
+  </defs>
+  <rect width="720" height="1280" fill="url(#aks)"/>
+  <rect x="48" y="48" width="624" height="6" rx="3" fill="#F2B39C"/>
+  <rect x="260" y="620" width="200" height="8" rx="4" fill="#F2B39C"/>
+</svg>

@@ -1,0 +1,39 @@
+# आज की खबर · Aaj Ki Khabar
+
+A Hindi news site built with Next.js and Sanity. Without a Sanity project ID, it serves sample articles so the site can be previewed locally.
+
+## Run locally
+
+Use Node.js 24 and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+The Next.js preview runs at http://localhost:3000. To preview the Cloudflare build in the Workers runtime, run `npm run preview`. Wrangler serves it at http://localhost:8787 by default.
+
+## Deploy to Cloudflare Workers
+
+OpenNext packages the app for Workers. The Worker configuration uses Cloudflare Images, an R2 bucket for incremental caching, and SQLite Durable Objects for cache refresh and invalidation.
+
+1. Sign in with `npx wrangler login` and, once R2 is enabled for your Cloudflare account, create the cache bucket with `npx wrangler r2 bucket create aaj-ki-khabar-cache`.
+2. Set the environment values below before building. Use your production domain for `NEXT_PUBLIC_SITE_URL` and configure Sanity before serving public traffic.
+3. Run `npm run deploy` from the repository root. Add the custom domain in the Worker's **Settings → Domains & Routes** after checking the `workers.dev` URL. If the CMS is configured, add the site's origin to the Sanity project's CORS origins with credentials enabled for Studio.
+
+For Git-based deployment, connect this repository to **Cloudflare Workers Builds** with production branch `main` and the repository root as the build directory. Use `npm run build:cloudflare` as the build command and `npx opennextjs-cloudflare deploy` as the deploy command. Leave preview deployments off unless they have their own cache configuration.
+
+### Environment values
+
+| Where to set it | Values |
+| --- | --- |
+| Build variables | `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET`, `NEXT_PUBLIC_SANITY_API_VERSION` |
+| Build and Worker secrets, if required by Sanity | `SANITY_API_READ_TOKEN` with read-only dataset access |
+| Worker secret, if using the publish webhook | `REVALIDATE_SECRET` |
+| Optional Worker settings for a separate CDN cache rule | `CLOUDFLARE_ZONE_ID` and the secret `CLOUDFLARE_API_TOKEN` scoped to cache purges for that zone |
+
+Use `.env.local` for local Next.js and local build values, and `.dev.vars` for local Wrangler runtime secrets. In Workers Builds, set build-time values under **Build variables and secrets**, and runtime values under **Variables and Secrets**. Keep credentials in those settings or use `npx wrangler secret put <NAME>`.
+
+The existing `POST /api/revalidate` endpoint expects an HMAC-SHA256 signature of the raw request body, in hex, in the `X-Webhook-Signature` header. Configure the publishing integration to match this contract when enabling the webhook.
+
+After deployment, check the homepage, an article, search, `/news-sitemap.xml`, and `/studio`. Once the CMS is connected, check that publishing a change refreshes the site.

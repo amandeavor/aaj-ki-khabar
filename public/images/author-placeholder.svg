@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="संवाददाता प्रोफ़ाइल">
+  <rect width="256" height="256" fill="#F1EDE6"/>
+  <circle cx="128" cy="96" r="40" fill="#C9BDB0"/>
+  <path d="M52 224c0-42 34-68 76-68s76 26 76 68" fill="#C9BDB0"/>
+  <rect x="88" y="220" width="80" height="6" rx="3" fill="#A3452E"/>
+</svg>

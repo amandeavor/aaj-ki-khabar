@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="आज की खबर संपादकीय फ़ोटो">
+  <defs>
+    <linearGradient id="akg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F1EDE6"/>
+      <stop offset="100%" stop-color="#DED8D0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#akg)"/>
+  <rect x="0" y="0" width="1200" height="8" fill="#A3452E"/>
+  <rect x="64" y="64" width="1072" height="547" rx="16" fill="none" stroke="#C9BDB0" stroke-width="2"/>
+  <rect x="520" y="318" width="160" height="8" rx="4" fill="#A3452E"/>
+  <rect x="460" y="346" width="280" height="6" rx="3" fill="#C9BDB0"/>
+</svg>

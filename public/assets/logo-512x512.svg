@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Aaj Ki Khabar logo">
+  <rect width="512" height="512" rx="32" fill="#27251F"/>
+  <rect x="32" y="32" width="448" height="448" rx="20" fill="none" stroke="#FAF7F3" stroke-width="10"/>
+  <path d="M128 352L256 128L384 352H320L256 232L192 352H128Z" fill="#FAF7F3"/>
+  <rect x="176" y="376" width="160" height="20" fill="#F2B39C"/>
+</svg>

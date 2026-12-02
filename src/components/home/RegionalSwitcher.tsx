@@ -1,0 +1,79 @@
+"use client";
+
+import { ChevronRight, MapPin } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { StandardGridCard } from "@/components/ui/ArticleCard";
+import type { Article, CategoryOrRegion } from "@/types/cms";
+
+interface RegionalSwitcherProps {
+  regions: CategoryOrRegion[];
+  articlesBySlug: Record<string, Article[]>;
+}
+
+export function RegionalSwitcher({
+  regions,
+  articlesBySlug,
+}: RegionalSwitcherProps) {
+  const [activeSlug, setActiveSlug] = useState(regions[0]?.slug_en);
+  const activeRegion = regions.find((r) => r.slug_en === activeSlug) ?? regions[0];
+  if (!activeRegion) return null;
+
+  const stories = (articlesBySlug[activeRegion.slug_en] ?? []).slice(0, 4);
+
+  return (
+    <section
+      id="regional-news"
+      aria-labelledby="regional-heading"
+      tabIndex={-1}
+      className="space-y-4 sm:space-y-5"
+    >
+      <div className="section-heading">
+        <h2 id="regional-heading" className="section-title flex items-center gap-2.5">
+          <MapPin className="size-5 text-accent" aria-hidden="true" />
+          राज्य / शहर की ख़बरें
+        </h2>
+        <Link href={`/state/${activeRegion.slug_en}`} className="section-link">
+          {activeRegion.name_hi} की सभी ख़बरें
+          <ChevronRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+
+      <div
+        role="group"
+        aria-label="राज्य चुनें"
+        className="flex flex-wrap gap-2 rounded-xl border border-rule bg-surface p-2"
+      >
+        {regions.map((region) => {
+          const isSelected = region.slug_en === activeRegion.slug_en;
+          return (
+            <button
+              key={region.id}
+              type="button"
+              aria-pressed={isSelected}
+              aria-controls="regional-stories"
+              onClick={() => setActiveSlug(region.slug_en)}
+              className={`min-h-10 cursor-pointer rounded-lg border px-3.5 text-sm font-semibold ${
+                isSelected
+                  ? "border-accent/40 bg-accent-wash text-accent"
+                  : "border-transparent bg-canvas text-ink hover:border-accent/30 hover:text-accent"
+              }`}
+            >
+              {region.name_hi}
+            </button>
+          );
+        })}
+      </div>
+
+      <div id="regional-stories" className="grid gap-4 min-[480px]:grid-cols-2 lg:grid-cols-4">
+        {stories.length ? (
+          stories.map((story) => <StandardGridCard key={story.id} article={story} />)
+        ) : (
+          <p role="status" className="col-span-full rounded-xl border border-rule bg-surface p-4 text-sm text-muted">
+            {activeRegion.name_hi} से अभी कोई ख़बर प्रकाशित नहीं हुई है।
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}

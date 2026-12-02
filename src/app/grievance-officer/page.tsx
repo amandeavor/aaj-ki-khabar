@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import { CompliancePageShell } from "@/components/layout/CompliancePageShell";
+
+export const metadata: Metadata = {
+  title: "शिकायत निवारण अधिकारी (Grievance Officer — IT Rules 2021)",
+  description:
+    "सूचना प्रौद्योगिकी (मध्यवर्ती दिशानिर्देश और डिजिटल मीडिया आचार संहिता) नियम, 2021 के अंतर्गत शिकायत अधिकारी विवरण।",
+};
+
+export default function GrievanceOfficerPage() {
+  return (
+    <CompliancePageShell
+      title="शिकायत निवारण अधिकारी (Grievance Redressal Officer)"
+      subtitle="भारत सरकार के सूचना प्रौद्योगिकी (मध्यवर्ती दिशानिर्देश और डिजिटल मीडिया आचार संहिता) नियम, 2021 के अनुपालन में जारी विवरण।"
+      lastUpdated="2 दिसंबर 2026"
+    >
+      <p>
+        यदि किसी पाठक या संबंधित पक्ष को <strong>आज की खबर (aajkikhabar.in)</strong> पर प्रकाशित किसी समाचार, वीडियो या संपादकीय सामग्री से संबंधित आचार संहिता (Code of Ethics) के उल्लंघन की शिकायत है, तो वे हमारे नामित शिकायत निवारण अधिकारी से संपर्क कर सकते हैं।
+      </p>
+
+      <section className="border border-neutral-400 bg-neutral-50 p-4 space-y-2">
+        <h2 className="text-lg font-bold text-neutral-950">
+          शिकायत निवारण अधिकारी का विवरण
+        </h2>
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+          <div>
+            <dt className="font-semibold text-neutral-600">नाम:</dt>
+            <dd className="font-bold text-neutral-950">श्री राकेश कुमार त्रिपाठी</dd>
+          </div>
+          <div>
+            <dt className="font-semibold text-neutral-600">पद:</dt>
+            <dd className="font-bold text-neutral-950">
+              नामित शिकायत निवारण अधिकारी (Grievance Officer)
+            </dd>
+          </div>
+          <div>
+            <dt className="font-semibold text-neutral-600">संस्थान:</dt>
+            <dd>Aaj Ki Khabar Digital Media Pvt. Ltd.</dd>
+          </div>
+          <div>
+            <dt className="font-semibold text-neutral-600">ईमेल:</dt>
+            <dd className="font-brand font-semibold">
+              grievance@aajkikhabar.in
+            </dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="font-semibold text-neutral-600">पता:</dt>
+            <dd>
+              तृतीय तल, मीडिया कॉम्प्लेक्स, बाराखंभा रोड, नई दिल्ली — 110001, भारत
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <h2 className="text-xl font-bold text-neutral-950 pt-2">
+        शिकायत निवारण समय-सीमा (IT Rules 2021 के अनुसार)
+      </h2>
+      <ul className="list-disc pl-6 space-y-1.5">
+        <li>शिकायत प्राप्त होने के <strong>24 घंटे</strong> के भीतर पावती (Acknowledgement) प्रदान की जाएगी।</li>
+        <li>शिकायत का समाधान और निर्णय <strong>15 दिनों</strong> के भीतर शिकायतकर्ता को लिखित रूप से सूचित किया जाएगा।</li>
+        <li>शिकायत दर्ज करते समय कृपया संबंधित लेख का पूरा URL, प्रकाशन तिथि और आपत्ति का स्पष्ट विवरण अवश्य साझा करें।</li>
+      </ul>
+    </CompliancePageShell>
+  );
+}
