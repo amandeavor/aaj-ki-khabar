@@ -15,9 +15,9 @@ The Next.js preview runs at http://localhost:3000. To preview the Cloudflare bui
 
 ## Deploy to Cloudflare Workers
 
-OpenNext packages the app for Workers. The Worker configuration uses Cloudflare Images, an R2 bucket for incremental caching, and SQLite Durable Objects for cache refresh and invalidation.
+OpenNext packages the app for Workers. The configuration uses Cloudflare Images, Workers KV for incremental caching, and SQLite Durable Objects for cache refresh and invalidation. This setup works with Workers Free. Wrangler automatically creates the KV namespace during deployment, and the cache fills as readers request pages.
 
-1. Sign in with `npx wrangler login` and, once R2 is enabled for your Cloudflare account, create the cache bucket with `npx wrangler r2 bucket create aaj-ki-khabar-cache`.
+1. Sign in with `npx wrangler login`.
 2. Set the environment values below before building. Use your production domain for `NEXT_PUBLIC_SITE_URL` and configure Sanity before serving public traffic.
 3. Run `npm run deploy` from the repository root. Add the custom domain in the Worker's **Settings → Domains & Routes** after checking the `workers.dev` URL. If the CMS is configured, add the site's origin to the Sanity project's CORS origins with credentials enabled for Studio.
 
