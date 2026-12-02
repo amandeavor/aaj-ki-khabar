@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-The Next.js preview runs at http://localhost:3000. To preview the Cloudflare build in the Workers runtime, run `npm run preview`. Wrangler serves it at http://localhost:8787 by default.
+The Next.js preview runs at http://localhost:3000. To preview the Cloudflare build in the Workers runtime, run `npm run preview`. Wrangler serves it at http://localhost:8787 by default. To run Next.js directly on Node.js, run `npm run build:next` and then `npm start`.
 
 ## Deploy to Cloudflare Workers
 
@@ -21,7 +21,14 @@ OpenNext packages the app for Workers. The Worker configuration uses Cloudflare 
 2. Set the environment values below before building. Use your production domain for `NEXT_PUBLIC_SITE_URL` and configure Sanity before serving public traffic.
 3. Run `npm run deploy` from the repository root. Add the custom domain in the Worker's **Settings → Domains & Routes** after checking the `workers.dev` URL. If the CMS is configured, add the site's origin to the Sanity project's CORS origins with credentials enabled for Studio.
 
-For Git-based deployment, connect this repository to **Cloudflare Workers Builds** with production branch `main` and the repository root as the build directory. Use `npm run build:cloudflare` as the build command and `npx opennextjs-cloudflare deploy` as the deploy command. Leave preview deployments off unless they have their own cache configuration.
+For Git-based deployment, connect this repository to **Cloudflare Workers Builds**. Under **Settings → Build**, set the production branch to `main` and use the repository root as the build directory.
+
+| Setting | Command |
+| --- | --- |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+
+The build log should show `OpenNext build complete.` after the Next.js route table. If deploy reports a missing compiled OpenNext config, check that the build ran `npm run build` from the repository root and that the build log includes the OpenNext packaging step. Leave preview deployments off unless they have their own cache configuration.
 
 ### Environment values
 
