@@ -52,7 +52,7 @@ const nextConfig: NextConfig = {
           "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.youtube.com https://platform.twitter.com https://www.instagram.com https://core.sanity-cdn.com https://*.sanity-cdn.com",
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
           "img-src 'self' data: blob: https:",
-          "font-src 'self' data: https://fonts.gstatic.com",
+          "font-src 'self' data: https://fonts.gstatic.com https://*.sanity.io",
           "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://platform.twitter.com https://www.instagram.com https://*.sanity.io",
           "connect-src 'self' https://*.sanity.io wss://*.sanity.io https://*.sanity-cdn.com",
         ].join("; "),
