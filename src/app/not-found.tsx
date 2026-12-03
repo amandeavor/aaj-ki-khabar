@@ -18,7 +18,7 @@ export default function NotFound() {
           <div className="flex flex-wrap justify-center gap-3 pt-2">
             <Link
               href="/"
-              className="rounded-xl bg-ink px-5 py-2.5 text-sm font-bold text-white hover:bg-accent"
+              className="rounded-xl bg-charcoal px-5 py-2.5 text-sm font-bold text-white hover:bg-accent dark:bg-accent dark:text-canvas dark:hover:bg-accent-dark"
             >
               होमपेज पर जाएं
             </Link>

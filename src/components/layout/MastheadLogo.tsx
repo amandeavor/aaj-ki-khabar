@@ -18,8 +18,8 @@ export function MastheadLogo({ variant = "light" }: MastheadLogoProps) {
         aria-hidden="true"
         className={`relative grid size-10 place-items-center rounded-[10px] pt-1 text-[1.6rem] font-bold leading-none transition-colors duration-150 md:size-12 md:text-[2rem] ${
           isDark
-            ? "bg-surface text-ink group-hover:bg-panel"
-            : "bg-charcoal text-white group-hover:bg-accent"
+            ? "bg-surface text-ink group-hover:bg-panel dark:bg-ink dark:text-canvas dark:group-hover:bg-panel dark:group-hover:text-ink"
+            : "bg-charcoal text-white group-hover:bg-accent dark:border dark:border-rule-strong dark:bg-panel dark:text-ink dark:group-hover:border-accent dark:group-hover:text-accent"
         }`}
       >
         आ

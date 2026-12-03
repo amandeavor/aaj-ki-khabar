@@ -85,7 +85,7 @@ export function PaginatedArchiveView({
               aria-current={p === page ? "page" : undefined}
               className={`rounded-lg border px-3.5 py-1.5 text-sm font-semibold tabular-nums ${
                 p === page
-                  ? "border-ink bg-ink text-white"
+                  ? "border-charcoal bg-charcoal text-white dark:border-accent dark:bg-accent dark:text-canvas"
                   : "border-rule bg-panel text-ink hover:border-accent hover:text-accent"
               }`}
             >

@@ -93,7 +93,7 @@ function EmbedInner({ platform, url, title }: SocialEmbedFacadeProps) {
             <button
               type="button"
               onClick={() => setLoaded(true)}
-              className="rounded-lg bg-ink px-4 py-2 text-xs font-bold text-white hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="cursor-pointer rounded-lg bg-charcoal px-4 py-2 text-xs font-bold text-white transition-colors duration-150 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:bg-accent dark:text-canvas dark:hover:bg-accent-dark"
             >
               लोड करें ▶
             </button>

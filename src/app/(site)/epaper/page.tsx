@@ -38,7 +38,7 @@ export default function EPaperPage() {
             </p>
             <Link
               href={`/state/${region.slug_en}`}
-              className="inline-block rounded-full border border-rule-strong bg-panel px-3.5 py-1.5 text-xs font-bold text-ink hover:border-accent hover:bg-accent hover:text-white"
+              className="inline-block rounded-full border border-rule-strong bg-panel px-3.5 py-1.5 text-xs font-bold text-ink transition-colors duration-150 hover:border-accent hover:bg-accent hover:text-white dark:hover:text-canvas"
             >
               संस्करण पढ़ें →
             </Link>

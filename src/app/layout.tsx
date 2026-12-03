@@ -63,12 +63,19 @@ export default function RootLayout({
   return (
     <html
       lang="hi"
+      suppressHydrationWarning
       className={`${tiroDevanagariHindi.variable} ${notoSansDevanagari.variable} ${inter.variable}`}
     >
       <head>
         <link rel="preconnect" href="https://images.unsplash.com" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{if(location.pathname.startsWith('/studio')){document.documentElement.classList.remove('dark');return;}var t=localStorage.getItem('akk-theme');var d=t==='dark'||(t!=='light'&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');}catch(e){}})();",
+          }}
+        />
       </head>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased transition-colors duration-150">{children}</body>
     </html>
   );
 }

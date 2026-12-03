@@ -114,8 +114,8 @@ const portableTextComponents: PortableTextComponents = {
       );
     },
     factCheck: ({ value }: { value: FactCheckBlock }) => (
-      <aside className="rounded-xl border border-amber-300 bg-amber-50/70 p-4 space-y-2">
-        <span className="inline-block rounded-full bg-amber-900 px-3 py-0.5 text-xs font-bold text-white">
+      <aside className="rounded-xl border border-amber-300 bg-amber-50/70 p-4 space-y-2 dark:border-amber-700/60 dark:bg-amber-950/30">
+        <span className="inline-block rounded-full bg-amber-900 px-3 py-0.5 text-xs font-bold text-white dark:bg-amber-600 dark:text-amber-50">
           {value.verdict_hi || "तथ्य जांच"}
         </span>
         <p className="text-sm leading-[1.75] text-ink">

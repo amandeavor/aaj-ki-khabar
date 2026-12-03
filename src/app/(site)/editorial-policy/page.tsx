@@ -14,7 +14,7 @@ export default function EditorialPolicyPage() {
       subtitle="समाचार लेखन, संपादकीय समीक्षा, स्रोत सत्यापन और तथ्य-जांच के हमारे अनिवार्य मानक।"
       lastUpdated="2 दिसंबर 2026"
     >
-      <h2 className="text-xl font-bold text-neutral-950">
+      <h2 className="text-xl font-bold text-ink">
         1. त्रि-स्तरीय संपादकीय समीक्षा प्रणाली
       </h2>
       <p>
@@ -32,7 +32,7 @@ export default function EditorialPolicyPage() {
         </li>
       </ul>
 
-      <h2 className="text-xl font-bold text-neutral-950 pt-2">
+      <h2 className="text-xl font-bold text-ink pt-2">
         2. तथ्य-जांच (Fact-Checking) दिशानिर्देश
       </h2>
       <p>
@@ -40,7 +40,7 @@ export default function EditorialPolicyPage() {
         <strong>तथ्य जांच (Fact-Check)</strong> बॉक्स प्रदर्शित किया जाता है।
       </p>
 
-      <h2 className="text-xl font-bold text-neutral-950 pt-2">
+      <h2 className="text-xl font-bold text-ink pt-2">
         3. विज्ञापन और संपादकीय स्वतंत्रता
       </h2>
       <p>

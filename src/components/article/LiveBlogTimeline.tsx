@@ -61,7 +61,7 @@ export function LiveBlogTimeline({ updates }: LiveBlogTimelineProps) {
             {/* Glowing Live Indicator Dot */}
             <span
               aria-hidden="true"
-              className={`absolute -left-[27px] top-5 h-3 w-3 rounded-full border-2 border-white ${
+              className={`absolute -left-[27px] top-5 h-3 w-3 rounded-full border-2 border-surface ${
                 idx === 0
                   ? "bg-accent ring-4 ring-accent-wash"
                   : "bg-accent"

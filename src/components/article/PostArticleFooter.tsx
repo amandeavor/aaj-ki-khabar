@@ -40,7 +40,7 @@ export function PostArticleFooter({
         aria-label="लेखक परिचय"
         className="rounded-2xl border border-rule bg-panel p-5 flex flex-col sm:flex-row gap-4 items-start"
       >
-        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-white shadow-xs bg-rule">
+        <div className="h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-surface shadow-xs bg-rule">
           <NewsImage
             src={author.avatar_url}
             alt={author.name_hi}

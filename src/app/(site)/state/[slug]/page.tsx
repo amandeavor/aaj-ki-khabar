@@ -66,7 +66,7 @@ export default async function StatePage({
             href={`/state/${item.slug_en}`}
             className={`rounded-full border px-3.5 py-1 text-xs font-semibold ${
               item.slug_en === region.slug_en
-                ? "border-ink bg-ink text-white"
+                ? "border-charcoal bg-charcoal text-white dark:border-accent dark:bg-accent dark:text-canvas"
                 : "border-rule bg-panel text-ink hover:border-accent hover:text-accent"
             }`}
           >

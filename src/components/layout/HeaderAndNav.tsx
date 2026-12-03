@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 import { MastheadLogo } from "./MastheadLogo";
+import { ThemeToggle } from "./ThemeToggle";
 
 const PRIMARY_NAV_ITEMS = [
   { label: "होम", href: "/" },
@@ -81,7 +82,7 @@ export function HeaderAndNav() {
           <MastheadLogo />
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <form action="/search" method="get" role="search" className="hidden h-11 items-center rounded-lg border border-rule-strong bg-canvas focus-within:border-accent md:flex">
             <input
               type="search"
@@ -98,9 +99,10 @@ export function HeaderAndNav() {
               <Search className="size-[1.125rem]" aria-hidden="true" />
             </button>
           </form>
+          <ThemeToggle />
           <Link
             href="/epaper"
-            className="hidden min-h-11 items-center gap-2 rounded-lg bg-charcoal px-4 text-sm font-bold whitespace-nowrap text-white hover:bg-ink md:inline-flex"
+            className="hidden min-h-11 items-center gap-2 rounded-lg bg-charcoal px-4 text-sm font-bold whitespace-nowrap text-white transition-colors duration-150 hover:bg-ink dark:border dark:border-rule-strong dark:bg-panel dark:text-ink dark:hover:border-accent dark:hover:bg-accent-wash dark:hover:text-accent md:inline-flex"
           >
             <Newspaper className="size-[1.125rem]" aria-hidden="true" />
             ई-पेपर

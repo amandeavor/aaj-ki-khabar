@@ -30,7 +30,7 @@ export default function GlobalError({
           <button
             type="button"
             onClick={() => reset()}
-            className="rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-white hover:bg-accent-dark"
+            className="cursor-pointer rounded-xl bg-accent px-5 py-2.5 text-sm font-bold text-white hover:bg-accent-dark dark:text-canvas"
           >
             पुनः प्रयास करें
           </button>

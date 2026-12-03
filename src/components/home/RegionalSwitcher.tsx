@@ -55,7 +55,7 @@ export function RegionalSwitcher({
               onClick={() => setActiveSlug(region.slug_en)}
               className={`min-h-10 shrink-0 cursor-pointer rounded-lg border px-3.5 text-sm font-semibold whitespace-nowrap transition-colors duration-150 ${
                 isSelected
-                  ? "border-charcoal bg-charcoal text-white shadow-xs"
+                  ? "border-charcoal bg-charcoal text-white shadow-xs dark:border-accent dark:bg-accent dark:text-canvas"
                   : "border-transparent bg-canvas text-ink hover:border-rule-strong hover:bg-panel hover:text-accent"
               }`}
             >

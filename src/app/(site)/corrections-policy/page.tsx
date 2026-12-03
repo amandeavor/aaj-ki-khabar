@@ -19,7 +19,7 @@ export default function CorrectionsPolicyPage() {
         यद्यपि हमारी संपादकीय टीम प्रत्येक तथ्य की गहन जांच करती है, फिर भी मानवीय या तकनीकी कारणों से यदि किसी समाचार में कोई तथ्यात्मक, नाम, पद, आंकड़ा या संदर्भ त्रुटि पाई जाती है, तो हम उसे शीघ्र और पारदर्शी रूप से सुधारने के लिए प्रतिबद्ध हैं।
       </p>
 
-      <h2 className="text-xl font-bold text-neutral-950 pt-2">
+      <h2 className="text-xl font-bold text-ink pt-2">
         सुधार के प्रकार
       </h2>
       <ul className="list-disc pl-6 space-y-2">
@@ -34,7 +34,7 @@ export default function CorrectionsPolicyPage() {
         </li>
       </ul>
 
-      <h2 className="text-xl font-bold text-neutral-950 pt-2">
+      <h2 className="text-xl font-bold text-ink pt-2">
         त्रुटि की सूचना कैसे दें
       </h2>
       <p>

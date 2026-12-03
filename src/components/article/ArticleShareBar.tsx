@@ -35,7 +35,7 @@ export function ArticleShareBar({ title, url }: ArticleShareBarProps) {
           href={whatsappHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 text-sm font-bold text-emerald-900 hover:bg-emerald-100 sm:px-3.5"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 text-sm font-bold text-emerald-900 transition-colors duration-150 hover:bg-emerald-100 dark:border dark:border-emerald-800/70 dark:bg-emerald-950/60 dark:text-emerald-200 dark:hover:bg-emerald-900/70 sm:px-3.5"
           lang="en"
         >
           <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
@@ -44,9 +44,9 @@ export function ArticleShareBar({ title, url }: ArticleShareBarProps) {
         <button
           type="button"
           onClick={copyArticleLink}
-          className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-canvas px-2.5 text-sm font-semibold text-ink hover:bg-accent-wash sm:px-3.5"
+          className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg bg-canvas px-2.5 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-accent-wash sm:px-3.5"
         >
-          {status === "copied" ? <Check className="size-4 text-emerald-800" aria-hidden="true" /> : <Link2 className="size-4" aria-hidden="true" />}
+          {status === "copied" ? <Check className="size-4 text-emerald-800 dark:text-emerald-300" aria-hidden="true" /> : <Link2 className="size-4" aria-hidden="true" />}
           {status === "copied" ? "लिंक कॉपी हुआ" : "लिंक कॉपी करें"}
         </button>
         <details className="group relative ms-auto sm:ms-0">

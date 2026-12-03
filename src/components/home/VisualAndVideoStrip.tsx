@@ -16,7 +16,7 @@ export function VisualAndVideoStrip({
   return (
     <section
       aria-label="वेब स्टोरीज़ और वीडियो रिपोर्ट"
-      className="space-y-8 rounded-2xl bg-charcoal px-4 py-6 text-white [--focus-color:var(--color-accent-light)] sm:px-6 lg:px-8 lg:py-8"
+      className="space-y-8 rounded-2xl border border-transparent bg-charcoal px-4 py-6 text-white [--focus-color:var(--color-accent-light)] dark:border-rule sm:px-6 lg:px-8 lg:py-8"
     >
       {/* 9:16 Web Stories Strip */}
       <div className="space-y-4">
@@ -28,7 +28,7 @@ export function VisualAndVideoStrip({
           {visualStories.map((story) => (
             <article
               key={story.id}
-              className="group relative w-[160px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/15 bg-ink transition-colors duration-200 hover:border-white/40 sm:w-[185px]"
+              className="group relative w-[160px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/15 bg-black/50 transition-colors duration-200 hover:border-white/40 sm:w-[185px]"
             >
               <div className="relative aspect-[9/16] w-full overflow-hidden">
                 <NewsImage
@@ -44,7 +44,7 @@ export function VisualAndVideoStrip({
                 {/* Bottom Gradient Text Overlay */}
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent p-3 pt-10">
                   <div className="flex items-center justify-between text-[11px] font-semibold text-on-charcoal-muted mb-1">
-                    <span className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-bold text-white">
+                    <span className="rounded-md bg-accent px-2 py-0.5 text-[11px] font-bold text-white dark:bg-[#B83B22]">
                       {story.category_hi}
                     </span>
                     <span className="tabular-nums">{story.slides_count} स्लाइड</span>
@@ -81,7 +81,7 @@ export function VisualAndVideoStrip({
                 rel="noopener noreferrer"
                 className="block rounded-lg"
               >
-                <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-ink">
+                <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-black/50">
                   <NewsImage
                     src={video.thumbnail_url}
                     alt={video.title_hi}

@@ -33,7 +33,7 @@ export function BreakingTicker({ ticker, nowMs }: BreakingTickerProps) {
         aria-label="ब्रेकिंग न्यूज़"
         className="flex items-stretch overflow-hidden rounded-xl border border-accent/25 bg-accent-wash/85 text-xs text-ink shadow-[0_1px_2px_rgba(39,37,31,0.04)] sm:text-sm"
       >
-        <span className="inline-flex shrink-0 items-center gap-1.5 bg-accent px-3 py-2 text-xs font-bold tracking-wide text-white sm:px-4">
+        <span className="inline-flex shrink-0 items-center gap-1.5 bg-accent px-3 py-2 text-xs font-bold tracking-wide text-white dark:bg-[#B83B22] sm:px-4">
           <Zap className="size-3.5" aria-hidden="true" />
           <span>ब्रेकिंग</span>
         </span>

@@ -300,7 +300,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                 </span>
               </div>
               {liveUpdates.length > 0 ? (
-                <a href="#live-updates" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent-wash px-3 text-sm font-bold text-accent hover:bg-accent hover:text-white">
+                <a href="#live-updates" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent-wash px-3 text-sm font-bold text-accent transition-colors duration-150 hover:bg-accent hover:text-white dark:hover:text-canvas">
                   <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
                   लाइव अपडेट देखें
                   <ArrowDown className="size-4" aria-hidden="true" />
@@ -357,16 +357,16 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
         >
           <LatestNewsPanel articles={latestFive} />
 
-          <section className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-            <h2 className="flex items-center gap-2 text-base font-bold text-emerald-950">
-              <MessageCircle className="size-5 shrink-0 text-emerald-800" aria-hidden="true" />
+          <section className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800/60 dark:bg-emerald-950/35">
+            <h2 className="flex items-center gap-2 text-base font-bold text-emerald-950 dark:text-emerald-100">
+              <MessageCircle className="size-5 shrink-0 text-emerald-800 dark:text-emerald-300" aria-hidden="true" />
               WhatsApp पर ताज़ा ख़बरें
             </h2>
             <a
               href="https://whatsapp.com/channel/aajkikhabar"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-emerald-800 px-4 text-sm font-bold text-white hover:bg-emerald-950"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-emerald-800 px-4 text-sm font-bold text-white transition-colors duration-150 hover:bg-emerald-950 dark:bg-emerald-700 dark:hover:bg-emerald-600"
             >
               चैनल से जुड़ें
             </a>

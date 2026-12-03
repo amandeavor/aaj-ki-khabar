@@ -65,7 +65,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
           <button
             type="submit"
-            className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-charcoal px-3 text-sm font-bold text-white hover:bg-ink sm:col-span-2"
+            className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-charcoal px-3 text-sm font-bold text-white transition-colors duration-150 hover:bg-ink dark:bg-accent dark:text-canvas dark:hover:bg-accent-dark sm:col-span-2"
           >
             <Search className="size-4" aria-hidden="true" />
             खोजें

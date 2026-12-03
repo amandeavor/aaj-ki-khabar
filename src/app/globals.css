@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-canvas: #FAF7F3;
   --color-surface: #FFFDF9;
@@ -14,6 +16,23 @@
   --color-accent-dark: #853520;
   --color-accent-wash: #F5EBE5;
   --color-accent-light: #F2B39C;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-canvas: #121110;
+  --color-surface: #1B1917;
+  --color-panel: #25221F;
+  --color-rule: #35302B;
+  --color-rule-strong: #4D463F;
+  --color-ink: #F5F0E8;
+  --color-charcoal: #181614;
+  --color-muted: #B6ABA0;
+  --color-on-charcoal-muted: #D5CBC0;
+  --color-accent: #E87358;
+  --color-accent-dark: #F3967F;
+  --color-accent-wash: #34201B;
+  --color-accent-light: #F6B9A6;
 }
 
 @layer base {
@@ -146,7 +165,9 @@
 
 #studio-shell {
   line-height: 1.5;
+  color-scheme: light;
   background-color: #ffffff;
+  color: #121212;
 }
 
 #studio-shell :where(h1, h2, h3, h4) {

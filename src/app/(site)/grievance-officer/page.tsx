@@ -18,41 +18,41 @@ export default function GrievanceOfficerPage() {
         यदि किसी पाठक या संबंधित पक्ष को <strong>आज की खबर (aajkikhabar.in)</strong> पर प्रकाशित किसी समाचार, वीडियो या संपादकीय सामग्री से संबंधित आचार संहिता (Code of Ethics) के उल्लंघन की शिकायत है, तो वे हमारे नामित शिकायत निवारण अधिकारी से संपर्क कर सकते हैं।
       </p>
 
-      <section className="border border-neutral-400 bg-neutral-50 p-4 space-y-2">
-        <h2 className="text-lg font-bold text-neutral-950">
+      <section className="rounded-xl border border-rule-strong bg-panel p-4 space-y-2">
+        <h2 className="text-lg font-bold text-ink">
           शिकायत निवारण अधिकारी का विवरण
         </h2>
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
           <div>
-            <dt className="font-semibold text-neutral-600">नाम:</dt>
-            <dd className="font-bold text-neutral-950">श्री राकेश कुमार त्रिपाठी</dd>
+            <dt className="font-semibold text-muted">नाम:</dt>
+            <dd className="font-bold text-ink">श्री राकेश कुमार त्रिपाठी</dd>
           </div>
           <div>
-            <dt className="font-semibold text-neutral-600">पद:</dt>
-            <dd className="font-bold text-neutral-950">
+            <dt className="font-semibold text-muted">पद:</dt>
+            <dd className="font-bold text-ink">
               नामित शिकायत निवारण अधिकारी (Grievance Officer)
             </dd>
           </div>
           <div>
-            <dt className="font-semibold text-neutral-600">संस्थान:</dt>
-            <dd>Aaj Ki Khabar Digital Media Pvt. Ltd.</dd>
+            <dt className="font-semibold text-muted">संस्थान:</dt>
+            <dd className="text-ink">Aaj Ki Khabar Digital Media Pvt. Ltd.</dd>
           </div>
           <div>
-            <dt className="font-semibold text-neutral-600">ईमेल:</dt>
-            <dd className="font-brand font-semibold">
+            <dt className="font-semibold text-muted">ईमेल:</dt>
+            <dd className="font-brand font-semibold text-ink">
               grievance@aajkikhabar.in
             </dd>
           </div>
           <div className="sm:col-span-2">
-            <dt className="font-semibold text-neutral-600">पता:</dt>
-            <dd>
+            <dt className="font-semibold text-muted">पता:</dt>
+            <dd className="text-ink">
               तृतीय तल, मीडिया कॉम्प्लेक्स, बाराखंभा रोड, नई दिल्ली — 110001, भारत
             </dd>
           </div>
         </dl>
       </section>
 
-      <h2 className="text-xl font-bold text-neutral-950 pt-2">
+      <h2 className="text-xl font-bold text-ink pt-2">
         शिकायत निवारण समय-सीमा (IT Rules 2021 के अनुसार)
       </h2>
       <ul className="list-disc pl-6 space-y-1.5">

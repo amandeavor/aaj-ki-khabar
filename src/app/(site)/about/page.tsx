@@ -23,7 +23,7 @@ export default function AboutPage() {
         <strong>Aaj Ki Khabar Digital Media Pvt. Ltd.</strong> द्वारा किया जाता है। हमारा उद्देश्य भारत के हर हिंदी भाषी पाठक तक राष्ट्रीय, राज्य, स्थानीय प्रशासन, राजनीति, अर्थव्यवस्था, खेल और तकनीक से जुड़ी विश्वसनीय खबरें सरल एवं सटीक भाषा में पहुंचाना है।
       </p>
 
-      <h2 className="text-xl font-bold text-neutral-950 pt-2">
+      <h2 className="text-xl font-bold text-ink pt-2">
         हमारी पत्रकारिता के मूल सिद्धांत
       </h2>
       <ul className="list-disc pl-6 space-y-2">
@@ -32,22 +32,22 @@ export default function AboutPage() {
         <li>Google E-E-A-T मानकों के अनुरूप स्पष्ट लेखक परिचय, स्रोत पारदर्शिता और समयबद्ध सुधार नीति।</li>
       </ul>
 
-      <h2 className="text-xl font-bold text-neutral-950 pt-2">
+      <h2 className="text-xl font-bold text-ink pt-2">
         प्रमुख संपादकीय टीम
       </h2>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {authors.map((author) => (
-          <div key={author.id} className="border border-neutral-300 bg-neutral-50 p-3">
+          <div key={author.id} className="rounded-xl border border-rule bg-panel p-3.5">
             <Link
               href={`/author/${author.slug}`}
-              className="font-bold text-neutral-950 hover:underline"
+              className="font-bold text-ink hover:text-accent hover:underline"
             >
               {author.name_hi}
             </Link>
-            <p className="text-xs font-semibold text-neutral-600">
+            <p className="text-xs font-semibold text-muted">
               {author.designation_hi}
             </p>
-            <p className="mt-1 text-xs leading-[1.7] text-neutral-700">
+            <p className="mt-1 text-xs leading-[1.7] text-muted">
               {author.bio_hi}
             </p>
           </div>
