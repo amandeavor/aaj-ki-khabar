@@ -43,7 +43,18 @@ export default function GrievanceOfficerPage() {
               grievance@aajkikhabar.in
             </dd>
           </div>
-          <div className="sm:col-span-2">
+          <div>
+            <dt className="font-semibold text-muted">फ़ोन:</dt>
+            <dd>
+              <a
+                href="tel:+919412511844"
+                className="font-brand font-semibold text-accent tabular-nums hover:underline"
+              >
+                +91 94125 11844
+              </a>
+            </dd>
+          </div>
+          <div>
             <dt className="font-semibold text-muted">पता:</dt>
             <dd className="text-ink">
               तृतीय तल, मीडिया कॉम्प्लेक्स, बाराखंभा रोड, नई दिल्ली — 110001, भारत

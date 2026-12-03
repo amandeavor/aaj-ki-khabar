@@ -37,7 +37,16 @@ export default function ContactPage() {
         </div>
 
         <div className="rounded-xl border border-rule bg-panel p-4 space-y-1 sm:col-span-2">
-          <h2 className="text-lg font-bold text-ink">कार्यालय पता</h2>
+          <h2 className="text-lg font-bold text-ink">फ़ोन संपर्क एवं कार्यालय पता</h2>
+          <p className="text-sm text-muted">
+            न्यूज़ डेस्क व व्यावसायिक संपर्क नंबर:{" "}
+            <a
+              href="tel:+919412511844"
+              className="font-brand font-semibold text-accent tabular-nums hover:underline"
+            >
+              +91 94125 11844
+            </a>
+          </p>
           <p className="text-sm text-muted">
             Aaj Ki Khabar Digital Media Pvt. Ltd., तृतीय तल, मीडिया कॉम्प्लेक्स, बाराखंभा रोड, नई दिल्ली — 110001, भारत
           </p>

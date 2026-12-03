@@ -61,6 +61,15 @@ export function Footer() {
             <p className="text-xs leading-[1.8] text-on-charcoal-muted">
               तेज़, निष्पक्ष और तथ्यपरक हिंदी डिजिटल समाचार पोर्टल। गूगल न्यूज़ और डिजिटल मीडिया आचार संहिता के अनुरूप प्रकाशित।
             </p>
+            <p className="text-xs text-on-charcoal-muted">
+              संपर्क:{" "}
+              <a
+                href="tel:+919412511844"
+                className="font-brand font-semibold text-white tabular-nums hover:text-accent-light hover:underline"
+              >
+                +91 94125 11844
+              </a>
+            </p>
           </div>
 
           <div>

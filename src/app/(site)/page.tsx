@@ -28,6 +28,12 @@ export default async function HomePage() {
           "@type": "ImageObject",
           url: `${siteBaseUrl}/assets/logo-512x512.svg`,
         },
+        contactPoint: {
+          "@type": "ContactPoint",
+          telephone: "+91-94125-11844",
+          contactType: "editorial",
+          availableLanguage: ["Hindi", "English"],
+        },
         sameAs: [
           "https://x.com/aajkikhabar",
           "https://youtube.com/@aajkikhabar",
