@@ -35,7 +35,7 @@ export function CategoryModule({
         <article className="min-w-0">
           <Link
             href={getArticleHref(featured)}
-            className="group grid h-full items-center gap-4 rounded-xl border border-rule bg-surface p-3 sm:grid-cols-2 sm:p-4"
+            className="group grid h-full items-center gap-4 rounded-xl border border-rule bg-surface p-3.5 shadow-[0_1px_2px_rgba(39,37,31,0.03)] transition-[border-color,box-shadow] duration-200 hover:border-accent/40 hover:shadow-[0_10px_24px_-14px_rgba(39,37,31,0.14)] sm:grid-cols-2 sm:p-4"
           >
             <div className="aspect-[4/3] w-full overflow-hidden rounded-lg bg-rule">
               <NewsImage
@@ -44,7 +44,7 @@ export function CategoryModule({
                 width={800}
                 height={450}
                 sizes="(min-width: 768px) 29vw, (min-width: 640px) 48vw, 100vw"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
               />
             </div>
             <div className="min-w-0">
@@ -52,7 +52,7 @@ export function CategoryModule({
                 <span className="font-bold text-accent">{featured.category.name_hi}</span>
                 <time dateTime={featured.published_at}>{formatRelativeHindi(featured.published_at)}</time>
               </div>
-              <h3 className="mt-1.5 text-xl leading-[1.4] font-bold text-ink group-hover:text-accent lg:text-2xl">
+              <h3 className="mt-1.5 font-editorial text-xl leading-[1.38] text-ink transition-colors duration-150 group-hover:text-accent lg:text-2xl">
                 {featured.title_hi}
               </h3>
               <p className="mt-1.5 line-clamp-2 text-sm leading-[1.7] text-muted">

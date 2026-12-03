@@ -119,7 +119,7 @@ export default async function HomePage() {
           {data.opinionAndExplainers.map((item) => (
             <article
               key={item.id}
-              className="rounded-xl border border-rule bg-surface p-4 sm:p-5"
+              className="rounded-xl border border-rule bg-surface p-4 shadow-[0_1px_2px_rgba(39,37,31,0.03)] transition-[border-color,box-shadow] duration-200 hover:border-accent/40 hover:shadow-[0_10px_24px_-14px_rgba(39,37,31,0.14)] sm:p-5"
             >
               <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted">
                 <span className="font-bold text-accent">

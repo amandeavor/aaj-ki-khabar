@@ -31,9 +31,9 @@ export function BreakingTicker({ ticker, nowMs }: BreakingTickerProps) {
       <div
         role="region"
         aria-label="ब्रेकिंग न्यूज़"
-        className="flex items-stretch overflow-hidden rounded-lg border border-accent/15 bg-accent-wash text-xs text-ink sm:text-sm"
+        className="flex items-stretch overflow-hidden rounded-xl border border-accent/25 bg-accent-wash/85 text-xs text-ink shadow-[0_1px_2px_rgba(39,37,31,0.04)] sm:text-sm"
       >
-        <span className="inline-flex shrink-0 items-center gap-1.5 bg-accent px-2.5 py-2 text-xs font-bold text-white sm:px-3.5">
+        <span className="inline-flex shrink-0 items-center gap-1.5 bg-accent px-3 py-2 text-xs font-bold tracking-wide text-white sm:px-4">
           <Zap className="size-3.5" aria-hidden="true" />
           <span>ब्रेकिंग</span>
         </span>
@@ -41,13 +41,13 @@ export function BreakingTicker({ ticker, nowMs }: BreakingTickerProps) {
         {ticker.linked_article_url ? (
           <Link
             href={ticker.linked_article_url}
-            className="group flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 px-2.5 py-2 font-semibold leading-relaxed hover:text-accent focus-visible:-outline-offset-3 sm:px-4"
+            className="group flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 px-3 py-2 font-semibold leading-relaxed transition-colors duration-150 hover:text-accent focus-visible:-outline-offset-3 sm:px-4"
           >
-            <span>{headline}</span>
-            <ArrowUpRight className="size-4 shrink-0 text-accent" aria-hidden="true" />
+            <span className="line-clamp-2 sm:line-clamp-1">{headline}</span>
+            <ArrowUpRight className="size-4 shrink-0 text-accent transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
           </Link>
         ) : (
-          <p className="min-w-0 px-2.5 py-2 font-semibold leading-relaxed sm:px-4">
+          <p className="min-w-0 px-3 py-2 font-semibold leading-relaxed sm:px-4">
             {headline}
           </p>
         )}

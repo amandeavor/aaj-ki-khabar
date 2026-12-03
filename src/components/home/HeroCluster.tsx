@@ -36,11 +36,11 @@ export function HeroCluster({
         </nav>
       </div>
 
-      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] xl:gap-7">
         <LeadHeroCard article={primaryLead} />
 
         {secondaryLeads.length ? (
-          <div className="min-w-0 divide-y divide-rule">
+          <div className="min-w-0 divide-y divide-rule border-t border-rule pt-4 md:border-t-0 md:pt-0 xl:border-x xl:border-rule xl:px-5">
             {secondaryLeads.map((article, index) => (
               <SecondaryLeadCard key={article.id} article={article} featured={index === 0} />
             ))}

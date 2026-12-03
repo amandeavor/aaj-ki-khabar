@@ -20,15 +20,15 @@ export function VisualAndVideoStrip({
     >
       {/* 9:16 Web Stories Strip */}
       <div className="space-y-4">
-        <div className="border-b border-white/15 pb-2">
-          <h2 className="section-title">वेब स्टोरीज़</h2>
+        <div className="border-b border-white/15 pb-2.5">
+          <h2 className="section-title text-white">वेब स्टोरीज़</h2>
         </div>
 
-        <div className="flex snap-x gap-4 overflow-x-auto pb-2">
+        <div className="nav-scroll flex snap-x gap-4 overflow-x-auto pb-2">
           {visualStories.map((story) => (
             <article
               key={story.id}
-              className="relative w-[160px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/15 bg-ink sm:w-[185px]"
+              className="group relative w-[160px] shrink-0 snap-start overflow-hidden rounded-xl border border-white/15 bg-ink transition-colors duration-200 hover:border-white/40 sm:w-[185px]"
             >
               <div className="relative aspect-[9/16] w-full overflow-hidden">
                 <NewsImage
@@ -38,7 +38,7 @@ export function VisualAndVideoStrip({
                   width={360}
                   height={640}
                   sizes="185px"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                 />
 
                 {/* Bottom Gradient Text Overlay */}
@@ -62,8 +62,8 @@ export function VisualAndVideoStrip({
       {/* 16:9 Video Reports Strip */}
       <div className="space-y-4">
         <div className="section-heading border-white/15">
-          <h2 className="section-title">वीडियो रिपोर्ट्स</h2>
-          <Link href="/category/video" className="section-link text-accent-light">
+          <h2 className="section-title text-white">वीडियो रिपोर्ट्स</h2>
+          <Link href="/category/video" className="section-link text-accent-light hover:text-white">
             और वीडियो
             <ChevronRight className="size-4" aria-hidden="true" />
           </Link>

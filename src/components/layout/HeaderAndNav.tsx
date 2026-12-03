@@ -31,7 +31,7 @@ export function HeaderAndNav() {
 
   return (
     <header
-      className="sticky top-0 z-40 bg-surface shadow-xs"
+      className="sticky top-0 z-40 bg-surface/95 backdrop-blur-sm shadow-[0_1px_3px_rgba(39,37,31,0.06)]"
       onKeyDown={(event) => {
         if (event.key === "Escape" && drawerOpen) {
           setDrawerOpen(false);
@@ -39,7 +39,7 @@ export function HeaderAndNav() {
         }
       }}
     >
-      <div className="site-shell flex min-h-[4.125rem] items-center justify-between gap-3 py-2 md:min-h-[5.25rem] md:py-3">
+      <div className="site-shell flex min-h-[4rem] items-center justify-between gap-3 py-2 md:min-h-[5rem] md:py-2.5">
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
           <button
             ref={menuButton}
@@ -123,10 +123,10 @@ export function HeaderAndNav() {
                 <Link
                   href={item.href}
                   aria-current={pathname === item.href ? "page" : undefined}
-                  className={`flex min-h-10 items-center rounded-t-md border-b-2 px-3 pt-0.5 focus-visible:-outline-offset-4 md:min-h-12 md:px-4 ${
+                  className={`flex min-h-10 items-center border-b-2 px-3 pt-0.5 transition-colors duration-150 focus-visible:-outline-offset-4 md:min-h-11 md:px-4 ${
                     isActive(item)
-                      ? "border-accent bg-accent-wash text-accent"
-                      : "border-transparent text-ink hover:bg-panel hover:text-accent"
+                      ? "border-accent bg-accent-wash/80 font-bold text-accent"
+                      : "border-transparent text-ink hover:bg-panel/80 hover:text-accent"
                   }`}
                 >
                   {item.label}

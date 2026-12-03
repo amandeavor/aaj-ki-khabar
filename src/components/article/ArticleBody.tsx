@@ -30,7 +30,7 @@ const portableTextComponents: PortableTextComponents = {
       </h3>
     ),
     blockquote: ({ children }) => (
-      <blockquote className="rounded-r-xl border-l-4 border-accent bg-panel px-5 py-4 font-editorial text-lg md:text-xl not-italic leading-[1.7] text-ink">
+      <blockquote className="border-y border-rule-strong bg-panel/60 px-5 py-5 font-editorial text-lg md:text-[1.375rem] not-italic leading-[1.65] text-ink">
         {children}
       </blockquote>
     ),
@@ -100,7 +100,7 @@ const portableTextComponents: PortableTextComponents = {
     readAlso: ({ value }: { value: ReadAlsoBlock }) => {
       if (!value?.article?.slug_en) return null;
       return (
-        <aside className="rounded-xl border border-rule border-l-4 border-l-accent bg-panel p-4">
+        <aside className="rounded-xl border border-rule bg-panel/80 p-4 transition-colors duration-150 hover:border-accent/40">
           <span className="inline-block rounded-full bg-accent-wash px-2.5 py-0.5 text-[11px] font-bold text-accent">
             {value.label_hi || "यह भी पढ़ें"}
           </span>
@@ -156,9 +156,9 @@ export function ArticleBody({ highlights, body }: ArticleBodyProps) {
       {highlights && highlights.length > 0 ? (
         <section
           aria-label="प्रमुख बिंदु"
-          className="rounded-r-xl border-l-4 border-accent bg-accent-wash p-4 sm:p-5"
+          className="rounded-xl border border-accent/20 bg-accent-wash/80 p-4 sm:p-5"
         >
-          <h2 className="mb-2 text-lg font-bold text-ink">प्रमुख बिंदु</h2>
+          <h2 className="mb-2.5 font-editorial text-xl text-ink">प्रमुख बिंदु</h2>
           <ul className="list-disc space-y-2 pl-5 text-[0.9375rem] leading-[1.7] text-ink marker:text-accent md:text-base">
             {highlights.map((point, index) => (
               <li key={`${index}-${point.slice(0, 12)}`}>{point}</li>

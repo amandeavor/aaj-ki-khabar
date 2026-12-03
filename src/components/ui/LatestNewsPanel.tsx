@@ -24,7 +24,7 @@ export function LatestNewsPanel({ articles, id, className = "", headingLevel = 2
     >
       <div className="flex items-center gap-2.5 rounded-t-[15px] border-b border-rule bg-panel px-4 py-3 text-ink sm:px-5">
         <Clock3 className="size-5 shrink-0 text-accent" aria-hidden="true" />
-        <Heading className="text-xl font-bold">ताज़ा ख़बरें</Heading>
+        <Heading className="font-editorial text-xl text-ink">ताज़ा ख़बरें</Heading>
       </div>
 
       <ol className="px-4 py-1 sm:px-5">

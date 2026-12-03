@@ -20,7 +20,7 @@ export function LeadHeroCard({ article }: { article: Article }) {
     <article className="min-w-0">
       <Link
         href={getArticleHref(article)}
-        className="group block overflow-hidden rounded-2xl border border-rule bg-surface hover:border-accent/35"
+        className="group block overflow-hidden rounded-2xl border border-rule bg-surface shadow-[0_1px_3px_rgba(39,37,31,0.04)] transition-[border-color,box-shadow] duration-200 hover:border-accent/40 hover:shadow-[0_12px_28px_-14px_rgba(39,37,31,0.16)]"
       >
         <div className="aspect-video overflow-hidden bg-rule sm:aspect-[1.95/1]">
           <NewsImage
@@ -30,10 +30,10 @@ export function LeadHeroCard({ article }: { article: Article }) {
             height={675}
             priority
             sizes="(min-width: 1328px) 608px, (min-width: 1280px) 47vw, (min-width: 768px) 58vw, 100vw"
-            className="h-full w-full object-cover sm:object-[center_28%]"
+            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02] sm:object-[center_28%]"
           />
         </div>
-        <div className="space-y-2 px-4 py-4 sm:space-y-2.5 sm:px-5 sm:py-5">
+        <div className="space-y-2.5 px-4 py-4 sm:px-6 sm:py-5">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs leading-relaxed text-muted">
             <span className="font-bold text-accent">{article.region?.name_hi ?? article.category.name_hi}</span>
             {article.is_live_blog ? (
@@ -44,14 +44,14 @@ export function LeadHeroCard({ article }: { article: Article }) {
             ) : null}
             <time dateTime={article.published_at}>{formatRelativeHindi(article.published_at)}</time>
           </div>
-          <h3 className="text-[clamp(1.45rem,2.55vw,2.25rem)] leading-[1.32] font-bold text-pretty text-ink group-hover:text-accent">
+          <h3 className="font-editorial text-[clamp(1.5rem,2.6vw,2.3rem)] leading-[1.34] text-pretty text-ink transition-colors duration-150 group-hover:text-accent">
             {article.title_hi}
           </h3>
           <div className="flex items-center justify-between gap-3">
             <p className="line-clamp-2 text-sm leading-[1.7] text-muted sm:text-[0.9375rem]">
               {article.summary_hi}
             </p>
-            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-wash text-accent group-hover:bg-accent group-hover:text-white">
+            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-wash text-accent transition-colors duration-150 group-hover:bg-accent group-hover:text-white">
               <ArrowUpRight className="size-[1.125rem]" />
             </span>
           </div>
@@ -103,7 +103,7 @@ export function StandardGridCard({ article }: { article: Article }) {
     <article className="min-w-0">
       <Link
         href={href}
-        className="group block h-full rounded-xl border border-rule bg-surface hover:border-accent/35"
+        className="group block h-full rounded-xl border border-rule bg-surface shadow-[0_1px_2px_rgba(39,37,31,0.03)] transition-[border-color,box-shadow] duration-200 hover:border-accent/40 hover:shadow-[0_10px_24px_-14px_rgba(39,37,31,0.14)]"
       >
         <div className="aspect-video w-full overflow-hidden rounded-t-[11px] bg-rule">
           <NewsImage
@@ -112,7 +112,7 @@ export function StandardGridCard({ article }: { article: Article }) {
             width={640}
             height={360}
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
           />
         </div>
         <div className="p-3.5 sm:p-4">
@@ -124,7 +124,7 @@ export function StandardGridCard({ article }: { article: Article }) {
               <time dateTime={article.published_at}>{compactDate.format(date)}</time>
             )}
           </div>
-          <h3 className="mt-1.5 text-base leading-[1.45] font-bold text-ink group-hover:text-accent">
+          <h3 className="mt-1.5 text-base leading-[1.45] font-bold text-ink transition-colors duration-150 group-hover:text-accent">
             {article.title_hi}
           </h3>
         </div>
