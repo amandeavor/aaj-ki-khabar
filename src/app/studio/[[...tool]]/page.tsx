@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { isSanityConfigured } from "@/lib/sanity/env";
-import { StudioClient } from "./StudioClient";
+import { StudioLoader } from "./StudioLoader";
 
 export const dynamic = "force-dynamic";
 
@@ -49,5 +49,5 @@ export default function StudioPage() {
     );
   }
 
-  return <StudioClient />;
+  return <StudioLoader />;
 }

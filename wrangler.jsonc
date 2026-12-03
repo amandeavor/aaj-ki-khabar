@@ -20,7 +20,8 @@
   ],
   "kv_namespaces": [
     {
-      "binding": "NEXT_INC_CACHE_KV"
+      "binding": "NEXT_INC_CACHE_KV",
+      "id": "b308c23b0bbe49c187e036c99b5f3eaf"
     }
   ],
   "durable_objects": {
