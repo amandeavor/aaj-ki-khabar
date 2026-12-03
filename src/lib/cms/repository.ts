@@ -453,8 +453,9 @@ export async function searchArticles(
   }
 
   if (!normalizedQuery && !categorySlug) {
+    const homepage = await getHomepageData();
     return {
-      items: SEED_ARTICLES.slice(0, 12),
+      items: homepage.latestWire.length ? homepage.latestWire.slice(0, 12) : SEED_ARTICLES.slice(0, 12),
       normalizedQuery: "",
     };
   }
@@ -469,7 +470,7 @@ export async function searchArticles(
         },
         revalidate: 30,
       });
-      if (items) {
+      if (items && items.length > 0) {
         return { items, normalizedQuery };
       }
     } catch (error) {

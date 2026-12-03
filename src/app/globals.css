@@ -133,6 +133,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+#studio-shell {
+  line-height: 1.5;
+  background-color: #ffffff;
+}
+
+#studio-shell :where(h1, h2, h3, h4) {
+  padding-top: 0;
+  padding-bottom: 0;
+  text-wrap: initial;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
