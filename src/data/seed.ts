@@ -262,6 +262,23 @@ function makeQuote(key: string, text: string): ArticleBodyBlock {
   };
 }
 
+function makeImage(
+  key: string,
+  asset_url: string,
+  alt_text_hi: string,
+  caption_hi: string,
+  credit: string
+): ArticleBodyBlock {
+  return {
+    _type: "image",
+    _key: key,
+    asset_url,
+    alt_text_hi,
+    caption_hi,
+    credit,
+  };
+}
+
 const catMap = Object.fromEntries(SEED_CATEGORIES.map((c) => [c.slug_en, c]));
 const regMap = Object.fromEntries(SEED_REGIONS.map((r) => [r.slug_en, r]));
 const authMap = Object.fromEntries(SEED_AUTHORS.map((a) => [a.slug, a]));
@@ -322,41 +339,78 @@ const LIVE_UPDATES_LEAD: LiveUpdate[] = [
 ];
 
 const ARTICLE_PHOTO_BY_ID: Record<string, string> = {
-  "art-1": "https://images.unsplash.com/photo-1587474260584-136574528ed5?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-2": "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-3": "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-4": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-5": "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-6": "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-7": "https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-8": "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-9": "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-10": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-11": "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-12": "https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-13": "https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-14": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-15": "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-16": "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-17": "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-18": "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-19": "https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-1": "https://images.unsplash.com/photo-1705927122615-02dcef3b1465?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-2": "https://images.unsplash.com/photo-1742281411665-81e3f7e16eb2?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-3": "https://images.unsplash.com/photo-1760872646289-5da7cb893dd4?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-4": "https://images.unsplash.com/photo-1565371768838-2479eb537a78?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-5": "https://images.unsplash.com/photo-1759733841123-b8e1d75ee45c?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-6": "https://images.unsplash.com/photo-1709120395858-92f1c7c577f5?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-7": "https://images.unsplash.com/photo-1580442374555-3def8fb41738?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-8": "https://images.unsplash.com/photo-1762006221494-9b860b54d745?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-9": "https://images.unsplash.com/photo-1651999397372-cbe025d5ad9b?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-10": "https://images.unsplash.com/photo-1632276536839-84cad7fd03b0?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-11": "https://images.unsplash.com/photo-1612544409025-e1f6a56c1152?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-12": "https://images.unsplash.com/photo-1624269305548-1527ef905ff6?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-13": "https://images.unsplash.com/photo-1750752043345-14a3c4f7d866?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-14": "https://images.unsplash.com/photo-1591586116988-62fe65164f8d?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-15": "https://images.unsplash.com/photo-1601622256416-d7f757f99eb2?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-16": "https://images.unsplash.com/photo-1762513907666-29901bf5899a?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-17": "https://images.unsplash.com/photo-1683971336619-d445cbec0276?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-18": "https://images.unsplash.com/photo-1773529418463-c53ba5925886?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-19": "https://images.unsplash.com/photo-1760816417642-6a43a279fb4c?auto=format&fit=crop&w=1200&h=675&q=80",
   "art-20": "https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-21": "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-22": "https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-23": "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-24": "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-25": "https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-26": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-27": "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-28": "https://images.unsplash.com/photo-1509391366360-2e959784a276?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-29": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-30": "https://images.unsplash.com/photo-1532375810709-75b1da00537c?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-31": "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-32": "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-33": "https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-34": "https://images.unsplash.com/photo-1532375810709-75b1da00537c?auto=format&fit=crop&w=1200&h=675&q=80",
-  "art-35": "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-21": "https://images.unsplash.com/photo-1761856900970-035cb12fa374?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-22": "https://images.unsplash.com/photo-1762764214015-d5c22646465b?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-23": "https://images.unsplash.com/photo-1567306295427-94503f8300d7?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-24": "https://images.unsplash.com/photo-1721592873149-9823d9dc6b40?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-25": "https://images.unsplash.com/photo-1706961121783-4ae6c933983a?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-26": "https://images.unsplash.com/photo-1758691462743-f9fc9e430d39?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-27": "https://images.unsplash.com/photo-1695956353120-54ce5e91632b?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-28": "https://images.unsplash.com/photo-1786913507786-f0d6bf11b2ed?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-29": "https://images.unsplash.com/photo-1576731753569-3e93a228048c?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-30": "https://images.unsplash.com/photo-1766590596032-e2bbb51d1947?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-31": "https://images.unsplash.com/photo-1734159319354-b9ead78dd441?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-32": "https://images.unsplash.com/photo-1708312604109-16c0be9326cd?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-33": "https://images.unsplash.com/photo-1728532483490-708f6562b738?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-34": "https://images.unsplash.com/photo-1792317751944-3c2826fee9c3?auto=format&fit=crop&w=1200&h=675&q=80",
+  "art-35": "https://images.unsplash.com/photo-1748002388689-c62b45d5c28b?auto=format&fit=crop&w=1200&h=675&q=80",
+};
+
+const ARTICLE_INLINE_PHOTO_BY_ID: Record<string, string> = {
+  "art-2": "https://images.unsplash.com/photo-1684436249636-c745f65f31eb?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-3": "https://images.unsplash.com/photo-1760872646618-13594fc00567?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-4": "https://images.unsplash.com/photo-1599050751795-6cdaafbc2319?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-5": "https://images.unsplash.com/photo-1663832886113-3d55ed62d1ca?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-6": "https://images.unsplash.com/photo-1557562645-4eee56b29bc1?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-7": "https://images.unsplash.com/photo-1637995735729-c43250f1ef47?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-8": "https://images.unsplash.com/photo-1766056586808-987b0ab63cdd?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-9": "https://images.unsplash.com/photo-1634105584054-2b4fec0ac56a?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-10": "https://images.unsplash.com/photo-1708864141190-8a0d14610f80?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-11": "https://images.unsplash.com/photo-1490810194309-344b3661ba39?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-12": "https://images.unsplash.com/photo-1623039405147-547794f92e9e?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-13": "https://images.unsplash.com/photo-1782754652216-e14dd451dc91?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-14": "https://images.unsplash.com/photo-1579113800032-c38bd7635818?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-15": "https://images.unsplash.com/photo-1732510291351-43c68b3ca022?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-16": "https://images.unsplash.com/photo-1699630923504-9a24dbaab37c?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-17": "https://images.unsplash.com/photo-1648285522744-2f34faba5d73?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-18": "https://images.unsplash.com/photo-1791498058644-663a369b7b7e?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-19": "https://images.unsplash.com/photo-1793046478444-54f34821e17a?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-20": "https://images.unsplash.com/photo-1701709304274-bd9e5402d979?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-21": "https://images.unsplash.com/photo-1776549821469-e8aab812dba0?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-22": "https://images.unsplash.com/photo-1759607236409-1df137ecb3b6?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-23": "https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-24": "https://images.unsplash.com/photo-1728327029757-b4947bcd8ec7?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-25": "https://images.unsplash.com/photo-1650530777057-3a7dbc24bf6c?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-26": "https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-27": "https://images.unsplash.com/photo-1589901164570-f9de6556e1c1?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-28": "https://images.unsplash.com/photo-1673208769691-e74104d853fd?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-29": "https://images.unsplash.com/photo-1532888277436-2286814f0ee1?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-30": "https://images.unsplash.com/photo-1767945335419-901f7d4c3b8e?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-31": "https://images.unsplash.com/photo-1774523195578-121a2d1da490?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-32": "https://images.unsplash.com/photo-1775720724581-6e6ba7eb395f?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-33": "https://images.unsplash.com/photo-1474546652694-a33dd8161d66?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-34": "https://images.unsplash.com/photo-1780342286779-1032160016be?auto=format&fit=crop&w=960&h=540&q=80",
+  "art-35": "https://images.unsplash.com/photo-1748349221526-33b51820b21e?auto=format&fit=crop&w=960&h=540&q=80",
 };
 
 function createArticle(params: {
@@ -388,12 +442,25 @@ function createArticle(params: {
   const publishedAt = minutesAgoIST(params.minutesAgo);
   const updatedAt = minutesAgoIST(params.updatedMinutesAgo ?? Math.max(2, params.minutesAgo - 5));
 
+  const inlinePhotoUrl = ARTICLE_INLINE_PHOTO_BY_ID[params.id];
+
   const defaultBody: ArticleBodyBlock[] = params.extraBody ?? [
     makeParagraph(
       `${params.id}-b1`,
       `${params.summary_hi} संबंधित विभागों और विशेषज्ञों के अनुसार आगामी दिनों में इस निर्णय का सीधा प्रभाव आम नागरिकों, स्थानीय प्रशासन और क्षेत्रीय व्यवस्था पर दिखाई देगा।`
     ),
     makeHeading(`${params.id}-h1`, "h2", "प्रशासनिक तैयारी और ज़मीनी असर"),
+    ...(inlinePhotoUrl
+      ? [
+          makeImage(
+            `${params.id}-img1`,
+            inlinePhotoUrl,
+            `${params.title_hi} — संबंधित दृश्य`,
+            params.caption_hi,
+            params.credit
+          ),
+        ]
+      : []),
     makeParagraph(
       `${params.id}-b2`,
       "अधिकारियों ने स्पष्ट किया है कि सभी प्रमुख केंद्रों पर निगरानी बढ़ा दी गई है और हेल्पलाइन के माध्यम से नागरिकों को त्वरित सहायता उपलब्ध कराई जा रही है। मैदानी स्तर पर टीमें लगातार स्थिति का आकलन कर रही हैं।"
@@ -484,6 +551,13 @@ export const SEED_ARTICLES: Article[] = [
         "राजधानी दिल्ली और आसपास के एनसीआर शहरों में हवा की गुणवत्ता लगातार तीसरे दिन गंभीर स्तर पर बने रहने के बाद वायु गुणवत्ता प्रबंधन आयोग (CAQM) ने ग्रेडेड रिस्पॉन्स एक्शन प्लान का चौथा चरण (GRAP-4) लागू कर दिया है।"
       ),
       makeHeading("a1-h1", "h2", "किन सेवाओं पर लागू होंगी नई पाबंदियां"),
+      makeImage(
+        "a1-img1",
+        "https://images.unsplash.com/photo-1791365929485-0c4540e4ba0e?auto=format&fit=crop&w=960&h=540&q=80",
+        "दिल्ली-एनसीआर के प्रमुख मार्गों पर धुंध के बीच यातायात",
+        "दिल्ली-एनसीआर के प्रमुख मार्गों पर धुंध के बीच धीमी गति से चलता यातायात।",
+        "फोटो: अमित शर्मा / आज की खबर"
+      ),
       makeParagraph(
         "a1-b2",
         "आदेश के तहत आवश्यक वस्तुओं और स्वच्छ ईंधन (CNG/इलेक्ट्रिक) वाले वाहनों को छोड़कर अन्य भारी मालवाहक ट्रकों के दिल्ली में प्रवेश पर रोक रहेगी। राजमार्गों, फ्लाईओवर और पाइपलाइन परियोजनाओं सहित सभी बड़े निर्माण कार्यों को अस्थायी रूप से रोका गया है।"
@@ -504,6 +578,13 @@ export const SEED_ARTICLES: Article[] = [
         _key: "a1-ad1",
         slot_key: "article_inline_1",
       },
+      makeImage(
+        "a1-img2",
+        "https://images.unsplash.com/photo-1719159381962-4170890ada4e?auto=format&fit=crop&w=960&h=540&q=80",
+        "दिल्ली में हाइब्रिड मोड कक्षाओं के चलते खाली पड़ा स्कूल कक्ष",
+        "प्राथमिक विद्यालयों को ऑनलाइन व हाइब्रिड कक्षाओं के निर्देश के बाद स्कूल कक्षों में बदली व्यवस्था।",
+        "फोटो: शिक्षा डेस्क / आज की खबर"
+      ),
       {
         _type: "factCheck",
         _key: "a1-fc1",
@@ -524,8 +605,8 @@ export const SEED_ARTICLES: Article[] = [
         _type: "socialEmbed",
         _key: "a1-emb1",
         platform: "youtube",
-        url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-        title_hi: "दिल्ली GRAP-4 पाबंदियों पर ग्राउंड रिपोर्ट देखें",
+        url: "https://www.youtube.com/@DDnews",
+        title_hi: "दिल्ली GRAP-4 पाबंदियों पर DD News की विशेष ग्राउंड रिपोर्ट देखें",
       },
     ],
   }),
@@ -1172,7 +1253,7 @@ export const SEED_VISUAL_STORIES: VisualStoryItem[] = [
     slug_en: "grap-4-rules-5-cards-hindi",
     category_hi: "देश",
     cover_image_url:
-      "https://images.unsplash.com/photo-1587474260584-136574528ed5?auto=format&fit=crop&w=720&h=1280&q=80",
+      "https://images.unsplash.com/photo-1758483928137-0256e3391ddd?auto=format&fit=crop&w=720&h=1280&q=80",
     slides_count: 6,
     published_at: minutesAgoIST(40),
   },
@@ -1182,7 +1263,7 @@ export const SEED_VISUAL_STORIES: VisualStoryItem[] = [
     slug_en: "winter-hill-travel-safety-tips",
     category_hi: "उत्तराखंड",
     cover_image_url:
-      "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=720&h=1280&q=80",
+      "https://images.unsplash.com/photo-1742281415310-87bd38281ef1?auto=format&fit=crop&w=720&h=1280&q=80",
     slides_count: 7,
     published_at: minutesAgoIST(120),
   },
@@ -1192,7 +1273,7 @@ export const SEED_VISUAL_STORIES: VisualStoryItem[] = [
     slug_en: "upi-lite-new-limit-explained",
     category_hi: "बिज़नेस",
     cover_image_url:
-      "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=720&h=1280&q=80",
+      "https://images.unsplash.com/photo-1556742521-9713bf272865?auto=format&fit=crop&w=720&h=1280&q=80",
     slides_count: 5,
     published_at: minutesAgoIST(190),
   },
@@ -1202,7 +1283,7 @@ export const SEED_VISUAL_STORIES: VisualStoryItem[] = [
     slug_en: "team-india-pace-attack-strategy",
     category_hi: "खेल",
     cover_image_url:
-      "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=720&h=1280&q=80",
+      "https://images.unsplash.com/photo-1774600551165-547a9cc22264?auto=format&fit=crop&w=720&h=1280&q=80",
     slides_count: 6,
     published_at: minutesAgoIST(260),
   },
@@ -1225,8 +1306,8 @@ export const SEED_VIDEO_REPORTS: VideoReportItem[] = [
     slug_en: "ground-report-delhi-grap-4-traffic",
     duration_label: "04:18",
     thumbnail_url:
-      "https://images.unsplash.com/photo-1587474260584-136574528ed5?auto=format&fit=crop&w=1200&h=675&q=80",
-    youtube_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "https://images.unsplash.com/photo-1776253066338-5d7131f30f2d?auto=format&fit=crop&w=1200&h=675&q=80",
+    youtube_url: "https://www.youtube.com/@DDnews",
     category_hi: "देश",
     published_at: minutesAgoIST(50),
   },
@@ -1236,8 +1317,8 @@ export const SEED_VIDEO_REPORTS: VideoReportItem[] = [
     slug_en: "rbi-policy-explainer-home-loan-emi",
     duration_label: "03:45",
     thumbnail_url:
-      "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=1200&h=675&q=80",
-    youtube_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "https://images.unsplash.com/photo-1565374392032-8007fb37c26e?auto=format&fit=crop&w=1200&h=675&q=80",
+    youtube_url: "https://www.youtube.com/@PIBIndia",
     category_hi: "बिज़नेस",
     published_at: minutesAgoIST(140),
   },
@@ -1247,8 +1328,8 @@ export const SEED_VIDEO_REPORTS: VideoReportItem[] = [
     slug_en: "dehradun-special-report-snowfall-tourism",
     duration_label: "05:12",
     thumbnail_url:
-      "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1200&h=675&q=80",
-    youtube_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "https://images.unsplash.com/photo-1689354376922-3977230082da?auto=format&fit=crop&w=1200&h=675&q=80",
+    youtube_url: "https://www.youtube.com/@DDnews",
     category_hi: "उत्तराखंड",
     published_at: minutesAgoIST(240),
   },
@@ -1258,8 +1339,8 @@ export const SEED_VIDEO_REPORTS: VideoReportItem[] = [
     slug_en: "parliament-analysis-winter-session-bills",
     duration_label: "06:05",
     thumbnail_url:
-      "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&h=675&q=80",
-    youtube_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "https://images.unsplash.com/photo-1760872645518-8d0ee5ce9098?auto=format&fit=crop&w=1200&h=675&q=80",
+    youtube_url: "https://www.youtube.com/@SansadTV",
     category_hi: "राजनीति",
     published_at: minutesAgoIST(320),
   },
