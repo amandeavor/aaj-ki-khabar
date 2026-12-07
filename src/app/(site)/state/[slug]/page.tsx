@@ -5,7 +5,7 @@ import { PaginatedArchiveView } from "@/components/ui/PaginatedArchiveView";
 import { getAllRegions, getArticlesByRegion } from "@/lib/cms/repository";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
-export const revalidate = 0;
+export const revalidate = 15;
 
 interface StatePageProps {
   params: Promise<{ slug: string }>;

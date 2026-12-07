@@ -31,7 +31,7 @@ export function urlForImage(source: unknown): string {
 export async function sanityFetch<T>({
   query,
   params = {},
-  revalidate = 0,
+  revalidate = 15,
   tags = [],
 }: {
   query: string;

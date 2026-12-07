@@ -35,7 +35,7 @@ export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
   return (
     <footer
       lang="en"
-      className="grain-surface relative mt-14 overflow-hidden border-t-2 border-t-accent bg-charcoal pb-[calc(3.75rem+env(safe-area-inset-bottom))] font-brand text-on-charcoal-muted [--focus-color:var(--color-accent-light)] md:mt-20 md:pb-0"
+      className="grain-surface relative mt-14 overflow-hidden border-t-2 border-t-accent bg-charcoal pb-[calc(4.75rem+env(safe-area-inset-bottom))] font-brand text-on-charcoal-muted [--focus-color:var(--color-accent-light)] md:mt-20 md:pb-0"
     >
       <div className="site-shell relative z-10 space-y-10 py-11 md:py-14">
         <div className="flex flex-col justify-between gap-6 border-b border-[#F5F5F5]/14 pb-8 lg:flex-row lg:items-end">

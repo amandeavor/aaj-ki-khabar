@@ -39,7 +39,6 @@ import type {
 } from "@/types/cms";
 
 const PAGE_SIZE_DEFAULT = 10;
-
 const DEFAULT_CATEGORY: CategoryOrRegion = DEFAULT_CATEGORIES[0];
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
@@ -63,6 +62,35 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   youtube_url: "",
   x_url: "",
 };
+
+async function fetchSanitySafe<T>(
+  label: string,
+  options: Parameters<typeof sanityFetch<T>>[0]
+): Promise<T | null> {
+  if (!isSanityConfigured) return null;
+  try {
+    return await sanityFetch<T>(options);
+  } catch (error) {
+    console.error(`[CMS] Failed to fetch ${label}:`, error);
+    return null;
+  }
+}
+
+function createPaginatedResult(
+  items: Article[],
+  total: number,
+  page: number,
+  pageSize: number
+): PaginatedArticlesResult {
+  const safeTotal = Math.max(total, items.length);
+  return {
+    items: items.map(normalizeArticle),
+    total: safeTotal,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(safeTotal / pageSize)),
+  };
+}
 
 function normalizeSiteSettings(raw?: Partial<SiteSettings> | null): SiteSettings {
   if (!raw) return DEFAULT_SITE_SETTINGS;
@@ -151,37 +179,40 @@ function buildCategoryModules(
   articles: Article[],
   customModules: HomepageCategoryModuleConfig[] = []
 ) {
-  if (customModules.length > 0) {
-    return customModules
-      .map((mod, idx) => {
-        const slug = mod.category.slug_en;
-        const matched = articles.filter(
-          (a) => a.category.slug_en === slug || a.subcategory?.slug_en === slug
-        );
-        if (matched.length === 0) return null;
-        const maxItems = Math.max(1, mod.max_items ?? 4);
-        return {
-          key: `${slug}-${idx}`,
-          title_hi: mod.title_hi?.trim() || mod.category.name_hi,
-          slug_en: slug,
-          featured: matched[0],
-          compact: matched.slice(1, maxItems),
-        };
-      })
-      .filter((m): m is NonNullable<typeof m> => m !== null);
-  }
+  const sourceList =
+    customModules.length > 0
+      ? customModules.map((mod, idx) => ({
+          key: `${mod.category.slug_en}-${idx}`,
+          slug: mod.category.slug_en,
+          title: mod.title_hi?.trim() || mod.category.name_hi,
+          maxItems: Math.max(1, mod.max_items ?? 4),
+          includeSubcategory: true,
+        }))
+      : DEFAULT_CATEGORIES.map((cat) => ({
+          key: cat.slug_en,
+          slug: cat.slug_en,
+          title: cat.name_hi,
+          maxItems: 4,
+          includeSubcategory: false,
+        }));
 
-  return DEFAULT_CATEGORIES.map((cat) => {
-    const matched = articles.filter((a) => a.category.slug_en === cat.slug_en);
-    if (matched.length === 0) return null;
-    return {
-      key: cat.slug_en,
-      title_hi: cat.name_hi,
-      slug_en: cat.slug_en,
-      featured: matched[0],
-      compact: matched.slice(1, 4),
-    };
-  }).filter((m): m is NonNullable<typeof m> => m !== null);
+  return sourceList
+    .map((cfg) => {
+      const matched = articles.filter(
+        (a) =>
+          a.category.slug_en === cfg.slug ||
+          (cfg.includeSubcategory && a.subcategory?.slug_en === cfg.slug)
+      );
+      if (matched.length === 0) return null;
+      return {
+        key: cfg.key,
+        title_hi: cfg.title,
+        slug_en: cfg.slug,
+        featured: matched[0],
+        compact: matched.slice(1, cfg.maxItems),
+      };
+    })
+    .filter((m): m is NonNullable<typeof m> => m !== null);
 }
 
 function buildHomepageFromArticles(params: {
@@ -190,11 +221,12 @@ function buildHomepageFromArticles(params: {
   articles: Article[];
   regions: CategoryOrRegion[];
 }): HomepageData {
-  const normalized = params.articles.map(normalizeArticle);
-  const sorted = [...normalized].sort(
-    (a, b) =>
-      new Date(b.published_at).getTime() - new Date(a.published_at).getTime()
-  );
+  const sorted = params.articles
+    .map(normalizeArticle)
+    .sort(
+      (a, b) =>
+        new Date(b.published_at).getTime() - new Date(a.published_at).getTime()
+    );
 
   const pinnedLead = params.siteSettings.featured_lead_id
     ? sorted.find((a) => a.id === params.siteSettings.featured_lead_id)
@@ -203,9 +235,6 @@ function buildHomepageFromArticles(params: {
   const remaining = primaryLead
     ? sorted.filter((a) => a.id !== primaryLead.id)
     : [];
-
-  const secondaryLeads = remaining.slice(0, 3);
-  const latestWire = sorted.slice(0, 9);
 
   const regionalArticlesBySlug: Record<string, Article[]> = {};
   for (const region of params.regions) {
@@ -219,8 +248,6 @@ function buildHomepageFromArticles(params: {
     .sort((a, b) => (a.trending_rank ?? 99) - (b.trending_rank ?? 99))
     .slice(0, 4);
 
-  const opinionAndExplainers = sorted.filter((a) => a.is_opinion).slice(0, 3);
-
   return {
     siteSettings: params.siteSettings,
     breakingTicker:
@@ -229,8 +256,8 @@ function buildHomepageFromArticles(params: {
         ? params.breakingTicker
         : null,
     primaryLead,
-    secondaryLeads,
-    latestWire,
+    secondaryLeads: remaining.slice(0, 3),
+    latestWire: sorted.slice(0, 9),
     regionalTabs: params.regions,
     regionalArticlesBySlug,
     trendingStories,
@@ -238,59 +265,39 @@ function buildHomepageFromArticles(params: {
       sorted,
       params.siteSettings.homepage_category_modules
     ),
-    opinionAndExplainers,
+    opinionAndExplainers: sorted.filter((a) => a.is_opinion).slice(0, 3),
   };
 }
 
 export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
-  if (isSanityConfigured) {
-    try {
-      const raw = await sanityFetch<Partial<SiteSettings> | null>({
-        query: SITE_SETTINGS_QUERY,
-        tags: ["siteSettings", "homepage"],
-        revalidate: 60,
-      });
-      if (raw) {
-        return normalizeSiteSettings(raw);
-      }
-    } catch (error) {
-      console.error("[CMS] Failed to fetch siteSettings from Sanity:", error);
+  const raw = await fetchSanitySafe<Partial<SiteSettings> | null>(
+    "siteSettings",
+    {
+      query: SITE_SETTINGS_QUERY,
+      tags: ["siteSettings", "homepage"],
+      revalidate: 15,
     }
-  }
-  return DEFAULT_SITE_SETTINGS;
+  );
+  return raw ? normalizeSiteSettings(raw) : DEFAULT_SITE_SETTINGS;
 });
 
 export const getHomepageData = cache(async (): Promise<HomepageData> => {
-  if (isSanityConfigured) {
-    try {
-      const res = await sanityFetch<{
-        siteSettings: Partial<SiteSettings> | null;
-        breakingTicker: BreakingTicker | null;
-        articles: Article[];
-        regions: CategoryOrRegion[];
-      }>({
-        query: HOMEPAGE_QUERY,
-        tags: ["homepage", "siteSettings", "article", "breakingTicker"],
-        revalidate: 60,
-      });
-
-      const settings = normalizeSiteSettings(res?.siteSettings);
-      return buildHomepageFromArticles({
-        siteSettings: settings,
-        breakingTicker: res?.breakingTicker ?? null,
-        articles: Array.isArray(res?.articles) ? res.articles : [],
-        regions: res?.regions?.length ? res.regions : DEFAULT_REGIONS,
-      });
-    } catch (error) {
-      console.error("[CMS] Failed to fetch homepage from Sanity:", error);
-    }
-  }
+  const res = await fetchSanitySafe<{
+    siteSettings: Partial<SiteSettings> | null;
+    breakingTicker: BreakingTicker | null;
+    articles: Article[];
+    regions: CategoryOrRegion[];
+  }>("homepage", {
+    query: HOMEPAGE_QUERY,
+    tags: ["homepage", "siteSettings", "article", "breakingTicker"],
+    revalidate: 15,
+  });
 
   return buildHomepageFromArticles({
-    siteSettings: DEFAULT_SITE_SETTINGS,
-    breakingTicker: null,
-    articles: [],
-    regions: DEFAULT_REGIONS,
+    siteSettings: normalizeSiteSettings(res?.siteSettings),
+    breakingTicker: res?.breakingTicker ?? null,
+    articles: Array.isArray(res?.articles) ? res.articles : [],
+    regions: res?.regions?.length ? res.regions : DEFAULT_REGIONS,
   });
 });
 
@@ -301,44 +308,33 @@ export const getBreakingTicker = cache(async (): Promise<BreakingTicker | null> 
 
 export const getArticleBySlug = cache(
   async (slug: string, categorySlug?: string): Promise<Article | null> => {
-    if (!isSanityConfigured) return null;
-
-    try {
-      const article = await sanityFetch<Article | null>({
+    const article = await fetchSanitySafe<Article | null>(
+      `article "${slug}"`,
+      {
         query: ARTICLE_BY_SLUG_QUERY,
         params: { slug },
         tags: [`article:${slug}`, "article"],
-        revalidate: 3600,
-      });
-      if (!article) return null;
-      const normalized = normalizeArticle(article);
-      if (categorySlug && normalized.category.slug_en !== categorySlug) {
-        return null;
+        revalidate: 15,
       }
-      return normalized;
-    } catch (error) {
-      console.error(`[CMS] Failed to fetch article "${slug}" from Sanity:`, error);
+    );
+    if (!article) return null;
+    const normalized = normalizeArticle(article);
+    if (categorySlug && normalized.category.slug_en !== categorySlug) {
       return null;
     }
+    return normalized;
   }
 );
 
 export const getRelatedArticles = cache(
   async (categorySlug: string, excludeSlug: string): Promise<Article[]> => {
-    if (!isSanityConfigured) return [];
-
-    try {
-      const items = await sanityFetch<Article[]>({
-        query: RELATED_ARTICLES_QUERY,
-        params: { categorySlug, excludeSlug },
-        tags: [`category:${categorySlug}`, "article"],
-        revalidate: 300,
-      });
-      return Array.isArray(items) ? items.map(normalizeArticle) : [];
-    } catch (error) {
-      console.error("[CMS] Failed to fetch related articles from Sanity:", error);
-      return [];
-    }
+    const items = await fetchSanitySafe<Article[]>("related articles", {
+      query: RELATED_ARTICLES_QUERY,
+      params: { categorySlug, excludeSlug },
+      tags: [`category:${categorySlug}`, "article"],
+      revalidate: 15,
+    });
+    return Array.isArray(items) ? items.map(normalizeArticle) : [];
   }
 );
 
@@ -356,40 +352,22 @@ export const getArticlesByCategory = cache(
     const end = start + pageSize;
     const fallbackCat = DEFAULT_CATEGORIES.find((c) => c.slug_en === slug) ?? null;
 
-    if (isSanityConfigured) {
-      try {
-        const res = await sanityFetch<{
-          category: CategoryOrRegion | null;
-          total: number;
-          items: Article[];
-        }>({
-          query: ARTICLES_BY_CATEGORY_QUERY,
-          params: { slug, start, end },
-          tags: [`category:${slug}`, "article"],
-          revalidate: 60,
-        });
-        const resolvedCat = res?.category ?? fallbackCat;
-        if (resolvedCat) {
-          const total = res?.total ?? res?.items?.length ?? 0;
-          return {
-            category: resolvedCat,
-            results: {
-              items: (res?.items ?? []).map(normalizeArticle),
-              total,
-              page: safePage,
-              pageSize,
-              totalPages: Math.max(1, Math.ceil(total / pageSize)),
-            },
-          };
-        }
-      } catch (error) {
-        console.error(`[CMS] Failed to fetch category "${slug}" from Sanity:`, error);
-      }
-    }
+    const res = await fetchSanitySafe<{
+      category: CategoryOrRegion | null;
+      total: number;
+      items: Article[];
+    }>(`category "${slug}"`, {
+      query: ARTICLES_BY_CATEGORY_QUERY,
+      params: { slug, start, end },
+      tags: [`category:${slug}`, "article"],
+      revalidate: 15,
+    });
 
+    const category = res?.category ?? fallbackCat;
+    const items = Array.isArray(res?.items) ? res.items : [];
     return {
-      category: fallbackCat,
-      results: { items: [], total: 0, page: safePage, pageSize, totalPages: 1 },
+      category,
+      results: createPaginatedResult(items, res?.total ?? 0, safePage, pageSize),
     };
   }
 );
@@ -408,40 +386,22 @@ export const getArticlesByRegion = cache(
     const end = start + pageSize;
     const fallbackReg = DEFAULT_REGIONS.find((r) => r.slug_en === slug) ?? null;
 
-    if (isSanityConfigured) {
-      try {
-        const res = await sanityFetch<{
-          region: CategoryOrRegion | null;
-          total: number;
-          items: Article[];
-        }>({
-          query: ARTICLES_BY_REGION_QUERY,
-          params: { slug, start, end },
-          tags: [`region:${slug}`, "article"],
-          revalidate: 60,
-        });
-        const resolvedReg = res?.region ?? fallbackReg;
-        if (resolvedReg) {
-          const total = res?.total ?? res?.items?.length ?? 0;
-          return {
-            region: resolvedReg,
-            results: {
-              items: (res?.items ?? []).map(normalizeArticle),
-              total,
-              page: safePage,
-              pageSize,
-              totalPages: Math.max(1, Math.ceil(total / pageSize)),
-            },
-          };
-        }
-      } catch (error) {
-        console.error(`[CMS] Failed to fetch region "${slug}" from Sanity:`, error);
-      }
-    }
+    const res = await fetchSanitySafe<{
+      region: CategoryOrRegion | null;
+      total: number;
+      items: Article[];
+    }>(`region "${slug}"`, {
+      query: ARTICLES_BY_REGION_QUERY,
+      params: { slug, start, end },
+      tags: [`region:${slug}`, "article"],
+      revalidate: 15,
+    });
 
+    const region = res?.region ?? fallbackReg;
+    const items = Array.isArray(res?.items) ? res.items : [];
     return {
-      region: fallbackReg,
-      results: { items: [], total: 0, page: safePage, pageSize, totalPages: 1 },
+      region,
+      results: createPaginatedResult(items, res?.total ?? 0, safePage, pageSize),
     };
   }
 );
@@ -456,46 +416,32 @@ export const getAuthorBySlug = cache(
     const start = (safePage - 1) * pageSize;
     const end = start + pageSize;
 
-    if (isSanityConfigured) {
-      try {
-        const res = await sanityFetch<{
-          author: Author | null;
-          total: number;
-          items: Article[];
-        }>({
-          query: AUTHOR_WITH_ARTICLES_QUERY,
-          params: { slug, start, end },
-          tags: [`author:${slug}`, "article"],
-          revalidate: 300,
-        });
-        if (res?.author) {
-          const total = res.total ?? res.items.length;
-          return {
-            author: res.author,
-            results: {
-              items: res.items.map(normalizeArticle),
-              total,
-              page: safePage,
-              pageSize,
-              totalPages: Math.max(1, Math.ceil(total / pageSize)),
-            },
-          };
-        }
-      } catch (error) {
-        console.error(`[CMS] Failed to fetch author "${slug}" from Sanity:`, error);
-      }
-    }
+    const res = await fetchSanitySafe<{
+      author: Author | null;
+      total: number;
+      items: Article[];
+    }>(`author "${slug}"`, {
+      query: AUTHOR_WITH_ARTICLES_QUERY,
+      params: { slug, start, end },
+      tags: [`author:${slug}`, "article"],
+      revalidate: 15,
+    });
 
-    if (slug === DEFAULT_DESK_AUTHOR.slug) {
+    if (res?.author) {
       return {
-        author: DEFAULT_DESK_AUTHOR,
-        results: { items: [], total: 0, page: safePage, pageSize, totalPages: 1 },
+        author: res.author,
+        results: createPaginatedResult(
+          res.items ?? [],
+          res.total ?? 0,
+          safePage,
+          pageSize
+        ),
       };
     }
 
     return {
-      author: null,
-      results: { items: [], total: 0, page: safePage, pageSize, totalPages: 1 },
+      author: slug === DEFAULT_DESK_AUTHOR.slug ? DEFAULT_DESK_AUTHOR : null,
+      results: createPaginatedResult([], 0, safePage, pageSize),
     };
   }
 );
@@ -518,58 +464,33 @@ export async function searchArticles(
     };
   }
 
-  if (!isSanityConfigured) {
-    return { items: [], normalizedQuery };
-  }
-
-  try {
-    if (normalizedQuery) {
-      const items = await sanityFetch<Article[]>({
+  const items = normalizedQuery
+    ? await fetchSanitySafe<Article[]>("search articles", {
         query: SEARCH_ARTICLES_QUERY,
-        params: {
-          term: `*${normalizedQuery}*`,
-          category: categorySlug,
-        },
-        revalidate: 30,
+        params: { term: `*${normalizedQuery}*`, category: categorySlug },
+        revalidate: 15,
+      })
+    : await fetchSanitySafe<Article[]>("latest articles", {
+        query: LATEST_ARTICLES_QUERY,
+        params: { category: categorySlug },
+        revalidate: 15,
       });
-      return {
-        items: Array.isArray(items) ? items.map(normalizeArticle) : [],
-        normalizedQuery,
-      };
-    }
 
-    const latest = await sanityFetch<Article[]>({
-      query: LATEST_ARTICLES_QUERY,
-      params: { category: categorySlug },
-      revalidate: 30,
-    });
-    return {
-      items: Array.isArray(latest) ? latest.map(normalizeArticle) : [],
-      normalizedQuery: "",
-    };
-  } catch (error) {
-    console.error("[CMS] Search failed on Sanity:", error);
-    return { items: [], normalizedQuery };
-  }
+  return {
+    items: Array.isArray(items) ? items.map(normalizeArticle) : [],
+    normalizedQuery: normalizedQuery ? normalizedQuery : "",
+  };
 }
 
 export const getRecent48hArticles = cache(async (): Promise<Article[]> => {
-  if (!isSanityConfigured) return [];
-  const cutoffDate = new Date(Date.now() - 48 * 60 * 60 * 1000);
-  const cutoffIso = cutoffDate.toISOString();
-
-  try {
-    const items = await sanityFetch<Article[]>({
-      query: RECENT_48H_ARTICLES_QUERY,
-      params: { cutoffIso },
-      tags: ["news-sitemap", "article"],
-      revalidate: 60,
-    });
-    return Array.isArray(items) ? items.slice(0, 1000).map(normalizeArticle) : [];
-  } catch (error) {
-    console.error("[CMS] Failed to fetch 48h articles from Sanity:", error);
-    return [];
-  }
+  const cutoffIso = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+  const items = await fetchSanitySafe<Article[]>("48h news sitemap articles", {
+    query: RECENT_48H_ARTICLES_QUERY,
+    params: { cutoffIso },
+    tags: ["news-sitemap", "article"],
+    revalidate: 30,
+  });
+  return Array.isArray(items) ? items.slice(0, 1000).map(normalizeArticle) : [];
 });
 
 export const getAllArchiveSlugs = cache(
@@ -581,73 +502,45 @@ export const getAllArchiveSlugs = cache(
       published_at: string;
     }>
   > => {
-    if (!isSanityConfigured) return [];
-
-    try {
-      const items = await sanityFetch<
-        Array<{
-          slug_en: string;
-          category_slug: string;
-          updated_at: string;
-          published_at: string;
-        }>
-      >({
-        query: ALL_ARCHIVE_SLUGS_QUERY,
-        tags: ["sitemap", "article"],
-        revalidate: 300,
-      });
-      return Array.isArray(items) ? items : [];
-    } catch (error) {
-      console.error("[CMS] Failed to fetch archive slugs from Sanity:", error);
-      return [];
-    }
+    const items = await fetchSanitySafe<
+      Array<{
+        slug_en: string;
+        category_slug: string;
+        updated_at: string;
+        published_at: string;
+      }>
+    >("archive slugs", {
+      query: ALL_ARCHIVE_SLUGS_QUERY,
+      tags: ["sitemap", "article"],
+      revalidate: 60,
+    });
+    return Array.isArray(items) ? items : [];
   }
 );
 
 export const getAllCategories = cache(async (): Promise<CategoryOrRegion[]> => {
-  if (isSanityConfigured) {
-    try {
-      const items = await sanityFetch<CategoryOrRegion[]>({
-        query: CATEGORIES_LIST_QUERY,
-        tags: ["category", "homepage"],
-        revalidate: 300,
-      });
-      if (items && items.length > 0) return items;
-    } catch (error) {
-      console.error("[CMS] Failed to fetch categories from Sanity:", error);
-    }
-  }
-  return DEFAULT_CATEGORIES;
+  const items = await fetchSanitySafe<CategoryOrRegion[]>("categories", {
+    query: CATEGORIES_LIST_QUERY,
+    tags: ["category", "homepage"],
+    revalidate: 60,
+  });
+  return items && items.length > 0 ? items : DEFAULT_CATEGORIES;
 });
 
 export const getAllRegions = cache(async (): Promise<CategoryOrRegion[]> => {
-  if (isSanityConfigured) {
-    try {
-      const items = await sanityFetch<CategoryOrRegion[]>({
-        query: REGIONS_LIST_QUERY,
-        tags: ["region", "homepage"],
-        revalidate: 300,
-      });
-      if (items && items.length > 0) return items;
-    } catch (error) {
-      console.error("[CMS] Failed to fetch regions from Sanity:", error);
-    }
-  }
-  return DEFAULT_REGIONS;
+  const items = await fetchSanitySafe<CategoryOrRegion[]>("regions", {
+    query: REGIONS_LIST_QUERY,
+    tags: ["region", "homepage"],
+    revalidate: 60,
+  });
+  return items && items.length > 0 ? items : DEFAULT_REGIONS;
 });
 
 export const getAllAuthors = cache(async (): Promise<Author[]> => {
-  if (!isSanityConfigured) return [];
-
-  try {
-    const items = await sanityFetch<Author[]>({
-      query: AUTHORS_LIST_QUERY,
-      tags: ["author"],
-      revalidate: 300,
-    });
-    return Array.isArray(items) ? items : [];
-  } catch (error) {
-    console.error("[CMS] Failed to fetch authors from Sanity:", error);
-    return [];
-  }
+  const items = await fetchSanitySafe<Author[]>("authors", {
+    query: AUTHORS_LIST_QUERY,
+    tags: ["author"],
+    revalidate: 60,
+  });
+  return Array.isArray(items) ? items : [];
 });

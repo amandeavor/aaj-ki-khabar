@@ -55,7 +55,7 @@ export function HeaderAndNav({
 
   return (
     <header
-      className="sticky top-0 z-40 border-b border-rule bg-surface/95 backdrop-blur-md"
+      className="sticky top-0 z-40 border-b border-rule bg-surface"
       onKeyDown={(event) => {
         if (event.key === "Escape" && drawerOpen) {
           setDrawerOpen(false);
@@ -63,8 +63,8 @@ export function HeaderAndNav({
         }
       }}
     >
-      <div className="site-shell flex min-h-[4.25rem] items-center justify-between gap-3 py-2.5 md:min-h-[5rem] md:py-3">
-        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+      <div className="site-shell flex min-h-[3.75rem] items-center justify-between gap-2 py-2 sm:gap-3 md:min-h-[5rem] md:py-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
             ref={menuButton}
             type="button"
@@ -72,7 +72,7 @@ export function HeaderAndNav({
             aria-expanded={drawerOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={drawerOpen ? "मोबाइल मेनू बंद करें" : "मोबाइल मेनू खोलें"}
-            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-rule bg-panel/60 text-ink transition-colors hover:border-accent/55 hover:bg-panel md:hidden"
+            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-rule bg-panel/60 text-ink transition-colors hover:border-accent/55 hover:bg-panel sm:size-10 md:hidden"
           >
             {drawerOpen ? (
               <X className="size-4" aria-hidden="true" />
@@ -110,7 +110,7 @@ export function HeaderAndNav({
           <MastheadLogo titleHi={siteTitleHi} taglineEn={siteTaglineEn} />
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <form
             action="/search"
             method="get"
@@ -138,7 +138,7 @@ export function HeaderAndNav({
           <Link
             href="/search"
             aria-label="ख़बरें खोजें"
-            className="grid size-10 place-items-center rounded-full border border-rule bg-panel/60 text-ink transition-colors hover:border-accent/55 hover:bg-panel md:hidden"
+            className="grid size-9 place-items-center rounded-full border border-rule bg-panel/60 text-ink transition-colors hover:border-accent/55 hover:bg-panel sm:size-10 md:hidden"
           >
             <Search className="size-4" aria-hidden="true" />
           </Link>

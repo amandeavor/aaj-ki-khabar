@@ -20,7 +20,7 @@ import {
 } from "@/lib/hindi";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
-export const revalidate = 0;
+export const revalidate = 15;
 
 interface ArticlePageProps {
   params: Promise<{ category: string; slug: string }>;

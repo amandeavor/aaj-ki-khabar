@@ -6,7 +6,7 @@ import { NewsImage } from "@/components/ui/NewsImage";
 import { getAuthorBySlug } from "@/lib/cms/repository";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
-export const revalidate = 0;
+export const revalidate = 15;
 
 interface AuthorPageProps {
   params: Promise<{ slug: string }>;

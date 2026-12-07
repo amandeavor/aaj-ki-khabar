@@ -58,13 +58,13 @@ export function ArticleShareBar({ title, url }: ArticleShareBarProps) {
         <details className="group relative ms-auto sm:ms-0">
           <summary
             aria-label="साझा करने के और विकल्प"
-            className="flex min-h-10 list-none cursor-pointer items-center gap-1 border border-rule bg-panel px-3 text-xs font-semibold hover:border-rule-strong [&::-webkit-details-marker]:hidden"
+            className="flex min-h-10 list-none cursor-pointer items-center gap-1 rounded-lg border border-rule bg-panel px-3 text-xs font-semibold transition-colors hover:border-accent/55 [&::-webkit-details-marker]:hidden"
           >
             और
-            <ChevronDown className="size-3.5 group-open:rotate-180" aria-hidden="true" />
+            <ChevronDown className="size-3.5 transition-transform duration-150 group-open:rotate-180" aria-hidden="true" />
           </summary>
           <ul
-            className="absolute end-0 top-full z-10 mt-1 min-w-32 border border-rule-strong bg-surface p-1 text-xs font-semibold shadow-[6px_6px_0_var(--color-rule-strong)]"
+            className="absolute end-0 top-full z-10 mt-1.5 min-w-36 rounded-xl border border-rule bg-surface p-1.5 text-xs font-semibold shadow-lg"
             lang="en"
           >
             {otherLinks.map(({ label, href }) => (
@@ -73,10 +73,10 @@ export function ArticleShareBar({ title, url }: ArticleShareBarProps) {
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex min-h-9 items-center justify-between px-3 hover:bg-ink hover:text-surface"
+                  className="flex min-h-9 items-center justify-between rounded-lg px-3 transition-colors hover:bg-accent hover:text-on-accent"
                 >
                   <span>{label}</span>
-                  <span aria-hidden="true">↗</span>
+                  <ArrowUpRight className="size-3.5" aria-hidden="true" />
                 </a>
               </li>
             ))}

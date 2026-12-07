@@ -1,10 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  logging: {
-    fetches: {
-      fullUrl: true,
-    },
+  experimental: {
+    optimizePackageImports: ["lucide-react", "@sanity/icons"],
   },
   images: {
     formats: ["image/avif", "image/webp"],

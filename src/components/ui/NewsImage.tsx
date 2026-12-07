@@ -34,6 +34,9 @@ export function NewsImage({
       width={width}
       height={height}
       priority={priority}
+      loading={priority ? undefined : "lazy"}
+      decoding="async"
+      fetchPriority={priority ? "high" : "auto"}
       sizes={sizes}
       className={className}
       onError={() => {

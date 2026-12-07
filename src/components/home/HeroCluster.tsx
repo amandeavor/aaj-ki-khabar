@@ -79,12 +79,8 @@ export function HeroCluster({
       {/* Breathable 3-column secondary leads row */}
       {secondaryLeads.length > 0 ? (
         <div className="grid gap-5 border-t border-rule pt-6 sm:grid-cols-2 lg:grid-cols-3">
-          {secondaryLeads.map((article, index) => (
-            <SecondaryLeadCard
-              key={article.id}
-              article={article}
-              featured={index === 0}
-            />
+          {secondaryLeads.map((article) => (
+            <SecondaryLeadCard key={article.id} article={article} />
           ))}
         </div>
       ) : null}

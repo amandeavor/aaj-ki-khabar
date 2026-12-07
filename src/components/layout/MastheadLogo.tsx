@@ -18,11 +18,11 @@ export function MastheadLogo({
       href="/"
       translate="no"
       aria-label={`${titleHi}, होम`}
-      className="group inline-flex shrink-0 items-center gap-3"
+      className="group inline-flex min-w-0 shrink-0 items-center gap-2.5 sm:gap-3"
     >
       <span
         aria-hidden="true"
-        className={`relative grid size-10 shrink-0 place-items-center rounded-xl border transition-colors duration-150 md:size-11 ${
+        className={`relative grid size-9 shrink-0 place-items-center rounded-xl border transition-colors duration-150 sm:size-10 md:size-11 ${
           isDark
             ? "border-[#F5F5F5]/18 bg-[#24221F] text-[#FAF7F3]"
             : "border-rule bg-panel text-ink group-hover:border-accent/45"
@@ -30,7 +30,7 @@ export function MastheadLogo({
       >
         <svg
           viewBox="0 0 32 32"
-          className="size-6"
+          className="size-5 sm:size-6"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -89,9 +89,9 @@ export function MastheadLogo({
         />
       </span>
 
-      <span className="flex flex-col items-start gap-0.5 whitespace-nowrap">
+      <span className="flex min-w-0 flex-col items-start gap-0.5 whitespace-nowrap">
         <span
-          className={`hindi-matra-safe font-headline-hi text-[24px] font-bold leading-[1.28] tracking-[-0.015em] transition-colors duration-150 md:text-[31px] ${
+          className={`hindi-matra-safe font-headline-hi text-[20px] font-bold leading-[1.28] tracking-[-0.015em] transition-colors duration-150 min-[390px]:text-[23px] md:text-[31px] ${
             isDark ? "text-[#FAF7F3]" : "text-ink group-hover:text-accent"
           }`}
         >

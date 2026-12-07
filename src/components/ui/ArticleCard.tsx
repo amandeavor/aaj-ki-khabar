@@ -73,12 +73,7 @@ export function LeadHeroCard({ article }: { article: Article }) {
   );
 }
 
-export function SecondaryLeadCard({
-  article,
-}: {
-  article: Article;
-  featured?: boolean;
-}) {
+export function SecondaryLeadCard({ article }: { article: Article }) {
   return (
     <article className="min-w-0">
       <Link
