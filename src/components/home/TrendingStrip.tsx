@@ -1,35 +1,52 @@
-import { TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { getArticleHref } from "@/components/ui/ArticleCard";
 import type { Article } from "@/types/cms";
-
-const rankFormat = new Intl.NumberFormat("hi-IN-u-nu-deva");
 
 export function TrendingStrip({ stories }: { stories: Article[] }) {
   if (stories.length === 0) return null;
 
   return (
-    <section aria-labelledby="trending-heading" className="rounded-2xl border border-rule bg-panel/90 px-4 py-4 sm:px-6 sm:py-5">
-      <div className="mb-3 flex items-center gap-2.5 border-b border-rule pb-2.5 text-accent">
-        <TrendingUp className="size-5 shrink-0" aria-hidden="true" />
-        <h2 id="trending-heading" className="font-editorial text-xl text-ink sm:text-2xl">ट्रेंडिंग ख़बरें</h2>
+    <section aria-labelledby="trending-heading" className="space-y-4">
+      <div className="section-heading">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <span className="meta-mono text-muted" lang="en">
+            03
+          </span>
+          <h2 id="trending-heading" className="section-title">
+            ट्रेंडिंग ख़बरें<span className="text-accent" aria-hidden="true">.</span>
+          </h2>
+        </div>
       </div>
-      <ol className="grid gap-x-5 divide-y divide-rule sm:grid-cols-2 lg:grid-cols-4 lg:divide-y-0 lg:divide-x">
-        {stories.map((story) => (
-          <li key={story.id} className="py-2.5 first:pt-0 last:pb-0 lg:py-0 lg:pr-5 lg:last:pr-0">
-            <Link href={getArticleHref(story)} className="group flex items-start gap-3 rounded-sm py-1">
-              <span aria-hidden="true" className="min-w-5 pt-0.5 text-[1.75rem] leading-none font-bold text-accent tabular-nums">
-                {story.trending_rank === undefined ? null : rankFormat.format(story.trending_rank)}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-xs font-bold text-accent">{story.category.name_hi}</span>
-                <span className="mt-0.5 block text-sm leading-[1.45] font-semibold text-ink transition-colors duration-150 group-hover:text-accent group-hover:underline group-hover:underline-offset-3">
+
+      <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {stories.map((story, idx) => {
+          const rankNumber = String(story.trending_rank ?? idx + 1).padStart(2, "0");
+          return (
+            <li key={story.id}>
+              <Link
+                href={getArticleHref(story)}
+                className="group flex h-full flex-col justify-between gap-3 rounded-xl border border-rule bg-surface p-5 shadow-[0_1px_3px_rgba(18,18,18,0.03)] transition-colors duration-150 hover:border-accent/55 hover:bg-panel/35 dark:shadow-none"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="display-latin text-3xl font-extrabold text-ink tabular-nums"
+                  >
+                    {rankNumber}
+                    <span className="text-accent">.</span>
+                  </span>
+                  <span className="rounded-full border border-accent/20 bg-accent-wash px-2.5 py-0.5 text-[13px] font-bold text-accent-dark">
+                    {story.category.name_hi}
+                  </span>
+                </div>
+
+                <h3 className="text-[16px] leading-[1.45] font-bold text-ink transition-colors group-hover:text-accent-dark sm:text-[18px]">
                   {story.title_hi}
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
+                </h3>
+              </Link>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

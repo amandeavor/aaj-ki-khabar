@@ -1,68 +1,72 @@
+import { UserIcon } from "@sanity/icons/User";
 import { defineField, defineType } from "sanity";
 import { generateHinglishSlug } from "@/lib/hindi";
-import { validateAsciiSlug, validateHindiUnicode } from "./validation";
+import { AutoSlugInput } from "../components/AutoSlugInput";
+import { validateHindiUnicode, validateOptionalAsciiSlug } from "./validation";
 
 export const author = defineType({
   name: "author",
   title: "Author / Journalist",
   type: "document",
+  icon: UserIcon,
   fields: [
     defineField({
       name: "name_hi",
-      title: "Name (Hindi)",
+      title: "Display Name",
       type: "string",
       validation: (rule) => rule.required().custom(validateHindiUnicode),
     }),
     defineField({
       name: "name_en",
-      title: "Name (English)",
+      title: "English Name (Optional)",
       type: "string",
-      validation: (rule) => rule.required(),
     }),
     defineField({
       name: "slug",
-      title: "Profile Slug",
+      title: "Profile Slug (Auto-generated)",
       type: "slug",
+      components: { input: AutoSlugInput },
       options: {
-        source: "name_en",
+        source: "name_hi",
         slugify: (input: string) => generateHinglishSlug(input),
       },
-      validation: (rule) => rule.required().custom(validateAsciiSlug),
+      validation: (rule) => rule.custom(validateOptionalAsciiSlug),
     }),
     defineField({
       name: "avatar_image",
-      title: "Avatar Image",
+      title: "Profile Photo (Optional)",
       type: "image",
       options: { hotspot: true },
     }),
     defineField({
-      name: "avatar_url",
-      title: "External Avatar URL (Fallback)",
-      type: "url",
-    }),
-    defineField({
       name: "designation_hi",
-      title: "Designation (Hindi)",
+      title: "Role / Title",
       type: "string",
+      initialValue: "Correspondent",
       validation: (rule) => rule.custom(validateHindiUnicode),
     }),
     defineField({
       name: "bio_hi",
-      title: "Biography (Hindi E-E-A-T)",
+      title: "Short Bio (Optional)",
       type: "text",
-      rows: 4,
+      rows: 3,
       validation: (rule) => rule.custom(validateHindiUnicode),
     }),
     defineField({
       name: "email",
-      title: "Editorial Email",
+      title: "Email (Optional)",
       type: "string",
-      validation: (rule) => rule.required().email(),
+    }),
+    defineField({
+      name: "avatar_url",
+      title: "External Avatar URL (Optional)",
+      type: "url",
     }),
     defineField({
       name: "social_links",
-      title: "Social Links",
+      title: "Social Media Links (Optional)",
       type: "object",
+      options: { collapsible: true, collapsed: true },
       fields: [
         defineField({ name: "x", title: "X (Twitter) URL", type: "url" }),
         defineField({ name: "linkedin", title: "LinkedIn URL", type: "url" }),

@@ -6,7 +6,7 @@ import { NewsImage } from "@/components/ui/NewsImage";
 import { getAuthorBySlug } from "@/lib/cms/repository";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
-export const revalidate = 300;
+export const revalidate = 0;
 
 interface AuthorPageProps {
   params: Promise<{ slug: string }>;
@@ -60,29 +60,29 @@ export default async function AuthorPage({
   };
 
   return (
-    <main className="space-y-6">
+    <main className="space-y-8">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(profileJsonLd) }}
       />
 
-      <nav aria-label="ब्रेडक्रंब" className="text-xs text-muted">
-        <ol className="flex items-center gap-1.5">
+      <nav aria-label="ब्रेडक्रंब" className="meta-mono text-[11px] text-muted">
+        <ol className="flex items-center gap-2">
           <li>
-            <Link href="/" className="font-semibold hover:text-accent hover:underline">
+            <Link href="/" className="hover:text-accent-dark hover:underline">
               होम
             </Link>
           </li>
           <li aria-hidden="true">/</li>
           <li>लेखक</li>
           <li aria-hidden="true">/</li>
-          <li className="font-semibold text-ink">{author.name_hi}</li>
+          <li className="text-ink">{author.name_hi}</li>
         </ol>
       </nav>
 
       {/* Author Profile Header (E-E-A-T) */}
-      <section className="rounded-2xl border border-rule border-t-4 border-t-accent bg-surface p-6 flex flex-col sm:flex-row gap-5 items-start shadow-xs">
-        <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full border-2 border-rule bg-panel">
+      <section className="flex flex-col items-start gap-6 border-t border-b border-rule-strong bg-surface p-6 sm:flex-row md:p-8">
+        <div className="h-24 w-24 shrink-0 overflow-hidden border border-rule-strong bg-panel">
           <NewsImage
             src={author.avatar_url}
             alt={author.name_hi}
@@ -90,36 +90,46 @@ export default async function AuthorPage({
             width={192}
             height={192}
             sizes="96px"
+            className="h-full w-full object-cover grayscale contrast-[1.08]"
           />
         </div>
-        <div className="space-y-2">
-          <h1 className="text-2xl md:text-3xl font-bold leading-[1.35] text-ink">
+
+        <div className="space-y-2.5">
+          <span className="meta-mono text-[10px] text-accent-dark" lang="en">
+            [ EDITORIAL CORRESPONDENT ]
+          </span>
+          <h1 className="hindi-matra-safe text-2xl font-extrabold leading-[1.25] text-ink md:text-3xl">
             {author.name_hi}{" "}
-            <span className="font-brand text-base font-normal text-muted">
+            <span className="font-mono text-sm font-normal text-muted">
               ({author.name_en})
             </span>
           </h1>
-          <p className="text-sm font-semibold text-accent">
+          <p className="meta-mono text-xs font-bold text-ink">
             {author.designation_hi}
           </p>
-          <p className="text-sm md:text-base leading-[1.8] text-muted max-w-3xl">
-            {author.bio_hi}
-          </p>
-          <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs font-semibold">
-            <a
-              href={`mailto:${author.email}`}
-              className="rounded-full border border-rule bg-panel px-3 py-1 font-brand text-muted hover:border-rule-strong"
-            >
-              {author.email}
-            </a>
+          {author.bio_hi ? (
+            <p className="max-w-3xl text-sm leading-[1.8] text-muted md:text-base">
+              {author.bio_hi}
+            </p>
+          ) : null}
+
+          <div className="flex flex-wrap items-center gap-2.5 pt-2">
+            {author.email ? (
+              <a
+                href={`mailto:${author.email}`}
+                className="rounded-full border border-rule-strong bg-panel px-3 py-1 meta-mono text-[10px] text-ink hover:bg-ink hover:text-surface"
+              >
+                {author.email}
+              </a>
+            ) : null}
             {author.social_links?.x ? (
               <a
                 href={author.social_links.x}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full border border-rule bg-panel px-3 py-1 font-brand text-muted hover:border-rule-strong"
+                className="rounded-full border border-rule-strong bg-panel px-3 py-1 meta-mono text-[10px] text-ink hover:bg-ink hover:text-surface"
               >
-                X (Twitter)
+                X (TWITTER) ↗
               </a>
             ) : null}
             {author.social_links?.linkedin ? (
@@ -127,19 +137,18 @@ export default async function AuthorPage({
                 href={author.social_links.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full border border-rule bg-panel px-3 py-1 font-brand text-muted hover:border-rule-strong"
+                className="rounded-full border border-rule-strong bg-panel px-3 py-1 meta-mono text-[10px] text-ink hover:bg-ink hover:text-surface"
               >
-                LinkedIn
+                LINKEDIN ↗
               </a>
             ) : null}
           </div>
         </div>
       </section>
 
-      <section className="space-y-4">
-        <div className="flex items-center gap-2.5 border-t-2 border-ink pt-3">
-          <span className="inline-block h-5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
-          <h2 className="text-xl font-bold text-ink tabular-nums">
+      <section className="space-y-5">
+        <div className="section-heading">
+          <h2 className="section-title tabular-nums">
             {author.name_hi} द्वारा प्रकाशित समाचार ({results.total})
           </h2>
         </div>
@@ -153,7 +162,7 @@ export default async function AuthorPage({
         {results.totalPages > 1 ? (
           <nav
             aria-label="पृष्ठ नेविगेशन"
-            className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-rule bg-surface p-3.5"
+            className="flex flex-wrap items-center justify-center gap-2 border-t border-rule pt-6"
           >
             {Array.from({ length: results.totalPages }, (_, idx) => idx + 1).map(
               (p) => (
@@ -165,13 +174,13 @@ export default async function AuthorPage({
                       : `/author/${author.slug}?page=${p}`
                   }
                   aria-current={p === results.page ? "page" : undefined}
-                  className={`rounded-lg border px-3.5 py-1.5 text-sm font-semibold tabular-nums ${
+                  className={`border px-3.5 py-2 meta-mono text-[11px] tabular-nums ${
                     p === results.page
-                      ? "border-charcoal bg-charcoal text-white dark:border-accent dark:bg-accent dark:text-canvas"
-                      : "border-rule bg-panel text-ink hover:border-accent hover:text-accent"
+                      ? "border-ink bg-ink text-surface dark:border-accent dark:bg-accent dark:text-[#FAF8F3]"
+                      : "border-rule bg-surface text-ink hover:border-rule-strong"
                   }`}
                 >
-                  {p}
+                  {String(p).padStart(2, "0")}
                 </a>
               )
             )}

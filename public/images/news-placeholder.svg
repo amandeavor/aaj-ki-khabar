@@ -1,13 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="आज की खबर संपादकीय फ़ोटो">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="ताज़ा समाचार संपादकीय चित्र">
   <defs>
-    <linearGradient id="akg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#F1EDE6"/>
-      <stop offset="100%" stop-color="#DED8D0"/>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FAF7F3"/>
+      <stop offset="100%" stop-color="#EEE7DC"/>
     </linearGradient>
   </defs>
-  <rect width="1200" height="675" fill="url(#akg)"/>
-  <rect x="0" y="0" width="1200" height="8" fill="#A3452E"/>
-  <rect x="64" y="64" width="1072" height="547" rx="16" fill="none" stroke="#C9BDB0" stroke-width="2"/>
-  <rect x="520" y="318" width="160" height="8" rx="4" fill="#A3452E"/>
-  <rect x="460" y="346" width="280" height="6" rx="3" fill="#C9BDB0"/>
+  <rect width="1200" height="675" fill="url(#bgGrad)"/>
+  <circle cx="600" cy="337" r="136" fill="#FAF7F3" stroke="#DED8D0" stroke-width="3"/>
+  <path d="M544 275H632C640.837 275 648 282.163 648 291V383C648 391.837 640.837 399 632 399H544C535.163 399 528 391.837 528 383V291C528 282.163 535.163 275 544 275Z" fill="#EEE7DC" stroke="#4C4740" stroke-width="4"/>
+  <path d="M648 318H666C672.627 318 678 323.373 678 330V381C678 390.941 669.941 399 660 399H632" fill="none" stroke="#4C4740" stroke-width="4"/>
+  <rect x="548" y="298" width="76" height="18" rx="4" fill="#A3452E"/>
+  <rect x="548" y="330" width="76" height="10" rx="4" fill="#64605B" fill-opacity="0.5"/>
+  <rect x="548" y="352" width="56" height="10" rx="4" fill="#64605B" fill-opacity="0.35"/>
+  <rect x="548" y="372" width="66" height="10" rx="4" fill="#64605B" fill-opacity="0.35"/>
 </svg>

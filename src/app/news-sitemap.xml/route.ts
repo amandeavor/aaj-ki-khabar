@@ -29,7 +29,7 @@ export async function GET() {
     <loc>${loc}</loc>
     <news:news>
       <news:publication>
-        <news:name>आज की खबर</news:name>
+        <news:name>ताज़ा समाचार</news:name>
         <news:language>hi</news:language>
       </news:publication>
       <news:publication_date>${pubDate}</news:publication_date>

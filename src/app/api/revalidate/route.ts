@@ -4,7 +4,10 @@ import { type NextRequest, NextResponse } from "next/server";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
 interface RevalidateWebhookPayload {
+  _id?: string;
+  _type?: string;
   slug?: string;
+  slug_en?: { current?: string } | string;
   category?: string;
   region?: string;
   author?: string;
@@ -144,10 +147,25 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const tagsToRevalidate = new Set<string>(["homepage", "news-sitemap", "article"]);
+  const tagsToRevalidate = new Set<string>([
+    "homepage",
+    "siteSettings",
+    "news-sitemap",
+    "sitemap",
+    "article",
+    "category",
+    "region",
+    "author",
+  ]);
 
-  if (payload.slug) {
-    tagsToRevalidate.add(`article:${payload.slug}`);
+  const resolvedSlug =
+    payload.slug ||
+    (typeof payload.slug_en === "string"
+      ? payload.slug_en
+      : payload.slug_en?.current);
+
+  if (resolvedSlug) {
+    tagsToRevalidate.add(`article:${resolvedSlug}`);
   }
   if (payload.category) {
     tagsToRevalidate.add(`category:${payload.category}`);

@@ -13,7 +13,7 @@ export const sanityClient = isSanityConfigured
       projectId: sanityProjectId,
       dataset: sanityDataset,
       apiVersion: sanityApiVersion,
-      useCdn: true,
+      useCdn: false,
       token: sanityReadToken || undefined,
       perspective: "published",
     })
@@ -31,7 +31,7 @@ export function urlForImage(source: unknown): string {
 export async function sanityFetch<T>({
   query,
   params = {},
-  revalidate = 60,
+  revalidate = 0,
   tags = [],
 }: {
   query: string;
@@ -44,8 +44,9 @@ export async function sanityFetch<T>({
   }
 
   return sanityClient.fetch<T>(query, params, {
+    cache: revalidate === 0 ? "no-store" : undefined,
     next: {
-      revalidate: tags.length > 0 ? false : revalidate,
+      revalidate,
       tags,
     },
   });

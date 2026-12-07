@@ -1,10 +1,8 @@
-import { ArrowDown, Clock3, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleBody } from "@/components/article/ArticleBody";
 import { ArticleShareBar } from "@/components/article/ArticleShareBar";
-import { LiveBlogTimeline } from "@/components/article/LiveBlogTimeline";
 import { PostArticleFooter } from "@/components/article/PostArticleFooter";
 import { ReadingProgressBar } from "@/components/article/ReadingProgressBar";
 import { LatestNewsPanel } from "@/components/ui/LatestNewsPanel";
@@ -22,7 +20,7 @@ import {
 } from "@/lib/hindi";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
-export const revalidate = 3600;
+export const revalidate = 0;
 
 interface ArticlePageProps {
   params: Promise<{ category: string; slug: string }>;
@@ -86,7 +84,7 @@ export async function generateMetadata({
       type: "article",
       locale: "hi_IN",
       url: canonical,
-      siteName: "आज की खबर",
+      siteName: "ताज़ा समाचार",
       title: article.seo_title || article.title_hi,
       description: article.seo_description || article.summary_hi,
       publishedTime: toISTIsoString(article.published_at),
@@ -126,7 +124,6 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   const latestFive = homepageData.latestWire
     .filter((item) => item.id !== article.id)
     .slice(0, 5);
-  const liveUpdates = article.is_live_blog ? article.live_updates ?? [] : [];
 
   const canonicalUrl =
     article.canonical_url ||
@@ -158,7 +155,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
     },
     publisher: {
       "@type": "Organization",
-      name: "आज की खबर",
+      name: homepageData.siteSettings.site_title_hi,
       logo: {
         "@type": "ImageObject",
         url: `${siteBaseUrl}/assets/logo-512x512.svg`,
@@ -172,17 +169,11 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
       name: article.category.name_hi,
       item: `${siteBaseUrl}/category/${article.category.slug_en}`,
     },
+    {
+      name: article.title_hi,
+      item: canonicalUrl,
+    },
   ];
-  if (article.subcategory) {
-    breadcrumbItems.push({
-      name: article.subcategory.name_hi,
-      item: `${siteBaseUrl}/category/${article.subcategory.slug_en}`,
-    });
-  }
-  breadcrumbItems.push({
-    name: article.title_hi,
-    item: canonicalUrl,
-  });
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -196,7 +187,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   };
 
   return (
-    <main className="mx-auto max-w-[1080px] space-y-5">
+    <main className="mx-auto max-w-[1120px] space-y-6">
       <ReadingProgressBar />
 
       <script
@@ -209,10 +200,10 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
       />
 
       {/* Breadcrumb Navigation */}
-      <nav aria-label="ब्रेडक्रंब" className="text-xs text-muted">
-        <ol className="flex flex-wrap items-center gap-1.5">
+      <nav aria-label="ब्रेडक्रंब" className="meta-mono text-[11px] text-muted">
+        <ol className="flex flex-wrap items-center gap-2">
           <li>
-            <Link href="/" className="font-semibold hover:text-accent hover:underline">
+            <Link href="/" className="hover:text-accent-dark hover:underline">
               होम
             </Link>
           </li>
@@ -220,129 +211,111 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           <li>
             <Link
               href={`/category/${article.category.slug_en}`}
-              className="font-semibold hover:text-accent hover:underline"
+              className="hover:text-accent-dark hover:underline"
             >
               {article.category.name_hi}
             </Link>
           </li>
-          {article.subcategory ? (
-            <>
-              <li aria-hidden="true">/</li>
-              <li>
-                <Link
-                  href={`/category/${article.subcategory.slug_en}`}
-                  className="font-semibold hover:text-accent hover:underline"
-                >
-                  {article.subcategory.name_hi}
-                </Link>
-              </li>
-            </>
-          ) : null}
         </ol>
       </nav>
 
-      {/* Desktop 720px Reading Lane + 320px Sticky Right Sidebar */}
-      <div className="grid items-start justify-center gap-8 lg:grid-cols-[minmax(0,720px)_minmax(16rem,20rem)] lg:gap-8">
-        <article className="min-w-0 space-y-5 rounded-2xl border border-rule bg-surface p-4 sm:p-6 md:p-7">
-          {/* ArticleHeader */}
-          <header className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <Link
-                href={`/category/${article.category.slug_en}`}
-                className="inline-flex min-h-8 items-center rounded-md bg-accent-wash px-2.5 font-bold text-accent hover:bg-accent hover:text-white"
-              >
-                {article.category.name_hi}
-              </Link>
-              {article.region ? (
+      {/* Desktop 740px Reading Lane + 336px Sticky Right Sidebar */}
+      <div className="grid items-start justify-center gap-8 lg:grid-cols-[minmax(0,740px)_minmax(17rem,21rem)]">
+        <article className="min-w-0 space-y-6 rounded-2xl border border-rule bg-surface p-5 shadow-[0_1px_4px_rgba(18,18,18,0.04)] dark:shadow-none sm:p-7 md:p-9">
+          <header className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <Link
-                  href={`/state/${article.region.slug_en}`}
-                  className="inline-flex min-h-8 items-center rounded-md bg-canvas px-2.5 font-semibold text-ink hover:bg-accent-wash hover:text-accent"
+                  href={`/category/${article.category.slug_en}`}
+                  className="rounded-full border border-accent bg-accent px-3 py-0.5 meta-mono text-[10px] font-bold text-on-accent transition-opacity hover:opacity-90"
                 >
-                  {article.region.name_hi}
+                  {article.category.name_hi}
                 </Link>
-              ) : null}
+                {article.region ? (
+                  <Link
+                    href={`/state/${article.region.slug_en}`}
+                    className="rounded-full border border-rule bg-panel/60 px-3 py-0.5 meta-mono text-[10px] text-ink transition-colors hover:border-accent/55"
+                  >
+                    {article.region.name_hi}
+                  </Link>
+                ) : null}
+              </div>
+
+              <span className="meta-mono text-[10px] text-accent-dark tabular-nums">
+                {readingMinutes} MIN READ
+              </span>
             </div>
 
-            <h1 className="font-editorial hindi-matra-safe text-[clamp(1.65rem,3.35vw,2.65rem)] text-pretty text-ink">
+            <h1 className="hindi-matra-safe font-headline-hi text-[26px] font-bold leading-[1.38] tracking-[-0.015em] text-pretty text-ink sm:text-[32px] md:text-[36px]">
               {article.title_hi}
             </h1>
 
-            <p className="text-base leading-[1.7] text-muted md:text-lg">
-              {article.summary_hi}
-            </p>
+            {article.summary_hi && article.summary_hi !== article.title_hi ? (
+              <p className="text-[17px] font-semibold leading-[1.75] text-muted md:text-[19px]">
+                {article.summary_hi}
+              </p>
+            ) : null}
 
-            <div className="space-y-2.5 border-t border-rule pt-3 text-xs text-muted sm:text-sm">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <div className="grid gap-2 border-y border-rule py-3 text-[13px] text-muted sm:grid-cols-2">
+              <div className="flex items-center gap-2">
+                <span className="meta-mono text-[10px] text-muted">BY</span>
                 <Link
                   href={`/author/${article.author.slug}`}
-                  className="font-bold text-ink underline decoration-rule underline-offset-4 hover:text-accent hover:decoration-accent"
+                  className="font-bold text-ink underline decoration-rule-strong underline-offset-4 hover:text-accent-dark"
                 >
                   {article.author.name_hi}
                 </Link>
-                <span className="inline-flex items-center gap-1.5 tabular-nums">
-                  <Clock3 className="size-3.5 text-accent" aria-hidden="true" />
-                  {readingMinutes} मिनट में पढ़ें
-                </span>
               </div>
 
-              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs leading-[1.5] text-muted">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 sm:justify-end">
                 <span>
-                  <strong className="text-muted">प्रकाशित:</strong>{" "}
+                  <span className="meta-mono text-[10px]">PUBLISHED:</span>{" "}
                   <time dateTime={toISTIsoString(article.published_at)}>
                     {formatExactIST(article.published_at)}
                   </time>
                 </span>
-                <span>
-                  <strong className="text-muted">अपडेट:</strong>{" "}
-                  <time dateTime={toISTIsoString(article.updated_at)}>
-                    {formatExactIST(article.updated_at)}
-                  </time>
-                </span>
+                {article.updated_at !== article.published_at ? (
+                  <span>
+                    <span className="meta-mono text-[10px]">UPDATED:</span>{" "}
+                    <time dateTime={toISTIsoString(article.updated_at)}>
+                      {formatExactIST(article.updated_at)}
+                    </time>
+                  </span>
+                ) : null}
               </div>
-              {liveUpdates.length > 0 ? (
-                <a href="#live-updates" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent-wash px-3 text-sm font-bold text-accent transition-colors duration-150 hover:bg-accent hover:text-white dark:hover:text-canvas">
-                  <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-                  लाइव अपडेट देखें
-                  <ArrowDown className="size-4" aria-hidden="true" />
-                </a>
-              ) : null}
             </div>
           </header>
 
-          {/* LeadMedia (16:9 with mandatory Hindi caption & photo credit) */}
-          <figure>
-            <div className="aspect-video w-full overflow-hidden rounded-xl bg-rule">
+          <figure className="overflow-hidden rounded-xl border border-rule bg-panel">
+            <div className="aspect-video w-full overflow-hidden bg-panel">
               <NewsImage
                 src={article.featured_image.asset_url}
                 alt={article.featured_image.alt_text_hi}
                 width={1200}
                 height={675}
                 priority
-                sizes="(max-width: 920px) 100vw, 720px"
+                sizes="(max-width: 920px) 100vw, 740px"
               />
             </div>
-            <figcaption className="mt-2 flex flex-wrap justify-between gap-x-3 text-xs leading-relaxed text-muted">
-              <span>{article.featured_image.caption_hi}</span>
-              <span className="font-semibold">
-                {article.featured_image.credit}
-              </span>
-            </figcaption>
+            {article.featured_image.caption_hi || article.featured_image.credit ? (
+              <figcaption className="flex flex-wrap justify-between gap-x-3 border-t border-rule px-3.5 py-2.5 text-xs leading-relaxed text-muted">
+                <span>{article.featured_image.caption_hi}</span>
+                {article.featured_image.credit ? (
+                  <span className="meta-mono text-[10px] font-semibold text-ink">
+                    {article.featured_image.credit}
+                  </span>
+                ) : null}
+              </figcaption>
+            ) : null}
           </figure>
 
           <ArticleShareBar key={canonicalUrl} title={article.title_hi} url={canonicalUrl} />
 
-          {/* Reading Lane */}
           <ArticleBody
             highlights={article.highlights_hi}
             body={article.body}
           />
 
-          {/* Conditional Live Blog Timeline */}
-          {liveUpdates.length > 0 ? (
-            <LiveBlogTimeline updates={liveUpdates} />
-          ) : null}
-
-          {/* Post-Article Footer */}
           <PostArticleFooter
             tags={article.tags}
             author={article.author}
@@ -350,27 +323,31 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           />
         </article>
 
-        {/* 320px Sticky Right Sidebar */}
         <aside
           aria-label="और ख़बरें"
           className="space-y-6 lg:sticky lg:top-[148px] lg:self-start"
         >
           <LatestNewsPanel articles={latestFive} />
 
-          <section className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800/60 dark:bg-emerald-950/35">
-            <h2 className="flex items-center gap-2 text-base font-bold text-emerald-950 dark:text-emerald-100">
-              <MessageCircle className="size-5 shrink-0 text-emerald-800 dark:text-emerald-300" aria-hidden="true" />
-              WhatsApp पर ताज़ा ख़बरें
-            </h2>
-            <a
-              href="https://whatsapp.com/channel/aajkikhabar"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-emerald-800 px-4 text-sm font-bold text-white transition-colors duration-150 hover:bg-emerald-950 dark:bg-emerald-700 dark:hover:bg-emerald-600"
-            >
-              चैनल से जुड़ें
-            </a>
-          </section>
+          {homepageData.siteSettings.whatsapp_url ? (
+            <section className="space-y-3 border border-rule-strong bg-charcoal p-5 text-[#F2EFE7]">
+              <p className="meta-mono text-[10px] text-accent-light" lang="en">
+                WHATSAPP UPDATES
+              </p>
+              <h2 className="text-lg font-extrabold leading-snug text-[#F2EFE7]">
+                WhatsApp पर ताज़ा ख़बरें पाएं
+              </h2>
+              <a
+                href={homepageData.siteSettings.whatsapp_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-10 w-full items-center justify-between border border-[#F2EFE7] bg-[#F2EFE7] px-4 text-xs font-bold text-[#111111] transition-colors hover:border-accent hover:bg-accent hover:text-[#FAF8F3]"
+              >
+                <span>चैनल से जुड़ें</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </section>
+          ) : null}
         </aside>
       </div>
     </main>

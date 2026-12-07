@@ -12,14 +12,13 @@ export const revalidate = 300;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [articles, categories, regions, authors] = await Promise.all([
     getAllArchiveSlugs(),
-    Promise.resolve(getAllCategories()),
-    Promise.resolve(getAllRegions()),
-    Promise.resolve(getAllAuthors()),
+    getAllCategories(),
+    getAllRegions(),
+    getAllAuthors(),
   ]);
 
   const staticRoutes = [
     "",
-    "/epaper",
     "/about",
     "/contact",
     "/editorial-policy",

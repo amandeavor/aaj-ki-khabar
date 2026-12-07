@@ -1,15 +1,14 @@
 "use client";
 
-import { Flame, Home, MapPin, PlaySquare, Search } from "lucide-react";
+import { Home, MapPin, Newspaper, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const MOBILE_TABS = [
-  { label: "होम", href: "/", match: "/", icon: Home },
-  { label: "ताज़ा", href: "/#latest-wire", match: "/#latest-wire", icon: Flame },
-  { label: "शहर", href: "/state/uttarakhand", match: "/state/", icon: MapPin },
-  { label: "वीडियो", href: "/category/video", match: "/category/video", icon: PlaySquare },
-  { label: "खोज", href: "/search", match: "/search", icon: Search },
+  { label: "होम", href: "/", match: "/", Icon: Home },
+  { label: "देश", href: "/category/india", match: "/category/india", Icon: Newspaper },
+  { label: "शहर", href: "/state/uttarakhand", match: "/state/", Icon: MapPin },
+  { label: "खोज", href: "/search", match: "/search", Icon: Search },
 ];
 
 export function MobileBottomNav() {
@@ -18,33 +17,26 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="मोबाइल त्वरित नेविगेशन"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_#27251f0a] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-surface/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className="grid grid-cols-5">
-        {MOBILE_TABS.map((tab) => {
-          const Icon = tab.icon;
+      <ul className="grid grid-cols-4 divide-x divide-rule">
+        {MOBILE_TABS.map(({ label, href, match, Icon }) => {
           const active =
-            tab.href === "/"
-              ? pathname === "/"
-              : tab.match.startsWith("/#")
-              ? false
-              : pathname.startsWith(tab.match);
+            href === "/" ? pathname === "/" : pathname.startsWith(match);
 
           return (
-            <li key={tab.href}>
+            <li key={href}>
               <Link
-                href={tab.href}
+                href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-[58px] flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-semibold focus-visible:-outline-offset-3 ${
+                className={`flex min-h-[56px] flex-col items-center justify-center gap-1 py-1.5 text-[12px] font-bold tracking-wide transition-colors focus-visible:-outline-offset-3 ${
                   active
-                    ? "text-accent"
-                    : "text-muted hover:text-accent"
+                    ? "bg-accent text-on-accent"
+                    : "text-ink hover:bg-panel/70 hover:text-accent"
                 }`}
               >
-                <span className={`rounded-full px-3 py-1 ${active ? "bg-accent-wash" : ""}`}>
-                  <Icon className="size-[1.125rem]" aria-hidden="true" />
-                </span>
-                <span>{tab.label}</span>
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                <span>{label}</span>
               </Link>
             </li>
           );

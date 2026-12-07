@@ -73,38 +73,12 @@ export interface PortableTextStandardBlock {
   level?: number;
 }
 
-export interface ReadAlsoBlock {
-  _type: "readAlso";
-  _key: string;
-  label_hi?: string;
-  article: {
-    id: string;
-    title_hi: string;
-    slug_en: string;
-    category_slug: string;
-  };
-}
-
-export interface FactCheckBlock {
-  _type: "factCheck";
-  _key: string;
-  verdict_hi: string;
-  claim_hi: string;
-  truth_hi: string;
-}
-
 export interface SocialEmbedBlock {
   _type: "socialEmbed";
   _key: string;
   platform: "youtube" | "x" | "instagram";
   url: string;
   title_hi: string;
-}
-
-export interface InlineAdBlock {
-  _type: "inlineAd";
-  _key: string;
-  slot_key: string;
 }
 
 export interface InlineImageBlock {
@@ -118,20 +92,8 @@ export interface InlineImageBlock {
 
 export type ArticleBodyBlock =
   | PortableTextStandardBlock
-  | ReadAlsoBlock
-  | FactCheckBlock
   | SocialEmbedBlock
-  | InlineAdBlock
   | InlineImageBlock;
-
-export interface LiveUpdate {
-  id: string;
-  article_id: string;
-  timestamp_ist: string;
-  headline_hi: string;
-  body: ArticleBodyBlock[];
-  is_pinned: boolean;
-}
 
 export interface Article {
   id: string;
@@ -152,7 +114,7 @@ export interface Article {
   author: Author;
   status: ArticleStatus;
   is_breaking: boolean;
-  is_live_blog: boolean;
+  is_live_blog?: boolean;
   published_at: string;
   updated_at: string;
   seo_title: string;
@@ -160,7 +122,6 @@ export interface Article {
   canonical_url: string;
   trending_rank?: number;
   is_opinion?: boolean;
-  live_updates?: LiveUpdate[];
 }
 
 export interface BreakingTicker {
@@ -173,39 +134,38 @@ export interface BreakingTicker {
   is_breaking: boolean;
 }
 
-export interface AdSlot {
-  id: string;
-  slot_key: string;
-  ad_code: string;
-  min_height_desktop: number;
-  min_height_mobile: number;
-  is_active: boolean;
+export interface HomepageCategoryModuleConfig {
+  title_hi?: string;
+  category: CategoryOrRegion;
+  max_items?: number;
 }
 
-export interface VisualStoryItem {
-  id: string;
-  title_hi: string;
-  slug_en: string;
-  category_hi: string;
-  cover_image_url: string;
-  slides_count: number;
-  published_at: string;
-}
-
-export interface VideoReportItem {
-  id: string;
-  title_hi: string;
-  slug_en: string;
-  duration_label: string;
-  thumbnail_url: string;
+export interface SiteSettings {
+  featured_lead_id?: string | null;
+  show_breaking_ticker: boolean;
+  show_latest_wire: boolean;
+  show_regional_section: boolean;
+  show_trending_section: boolean;
+  show_opinion_section: boolean;
+  homepage_category_modules: HomepageCategoryModuleConfig[];
+  site_title_hi: string;
+  site_tagline_en: string;
+  header_nav_categories: CategoryOrRegion[];
+  footer_about_hi: string;
+  contact_email: string;
+  contact_phone: string;
+  office_address: string;
+  grievance_officer_name: string;
+  grievance_officer_email: string;
+  whatsapp_url: string;
   youtube_url: string;
-  category_hi: string;
-  published_at: string;
+  x_url: string;
 }
 
 export interface HomepageData {
+  siteSettings: SiteSettings;
   breakingTicker: BreakingTicker | null;
-  primaryLead: Article;
+  primaryLead: Article | null;
   secondaryLeads: Article[];
   latestWire: Article[];
   regionalTabs: CategoryOrRegion[];
@@ -218,10 +178,7 @@ export interface HomepageData {
     featured: Article;
     compact: Article[];
   }>;
-  visualStories: VisualStoryItem[];
-  videoReports: VideoReportItem[];
   opinionAndExplainers: Article[];
-  adSlots: Record<string, AdSlot>;
 }
 
 export interface PaginatedArticlesResult {

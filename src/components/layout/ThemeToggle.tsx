@@ -2,7 +2,8 @@
 
 import { Moon, Sun } from "lucide-react";
 
-const STORAGE_KEY = "akk-theme";
+const STORAGE_KEY = "ts-theme";
+const LEGACY_STORAGE_KEY = "akk-theme";
 
 export function ThemeToggle() {
   function toggleTheme() {
@@ -12,6 +13,7 @@ export function ThemeToggle() {
     root.classList.toggle("dark", nextDark);
     try {
       localStorage.setItem(STORAGE_KEY, nextDark ? "dark" : "light");
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
       // Ignore storage errors in private browsing modes
     }
@@ -23,10 +25,10 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label="थीम बदलें (लाइट / डार्क मोड)"
       title="लाइट / डार्क मोड बदलें"
-      className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-rule bg-canvas text-ink transition-colors duration-150 hover:border-accent/40 hover:bg-accent-wash hover:text-accent md:h-11 md:w-11"
+      className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-rule bg-panel/60 text-ink transition-colors duration-150 hover:border-accent hover:bg-accent hover:text-on-accent"
     >
-      <Moon className="block size-[1.125rem] dark:hidden" aria-hidden="true" />
-      <Sun className="hidden size-[1.125rem] dark:block" aria-hidden="true" />
+      <Moon className="block size-4 dark:hidden" aria-hidden="true" />
+      <Sun className="hidden size-4 dark:block" aria-hidden="true" />
     </button>
   );
 }

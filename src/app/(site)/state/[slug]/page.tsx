@@ -5,7 +5,7 @@ import { PaginatedArchiveView } from "@/components/ui/PaginatedArchiveView";
 import { getAllRegions, getArticlesByRegion } from "@/lib/cms/repository";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
-export const revalidate = 60;
+export const revalidate = 0;
 
 interface StatePageProps {
   params: Promise<{ slug: string }>;
@@ -47,7 +47,7 @@ export default async function StatePage({
 
   const [{ region, results }, allRegions] = await Promise.all([
     getArticlesByRegion(slug, page, 3),
-    Promise.resolve(getAllRegions()),
+    getAllRegions(),
   ]);
 
   if (!region) {
@@ -55,19 +55,19 @@ export default async function StatePage({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-rule bg-surface p-3.5">
-        <span className="text-xs font-bold text-muted mr-1">
-          राज्य चुनें:
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2 border border-rule bg-surface p-3.5">
+        <span className="mr-1 meta-mono text-[10px] text-muted">
+          [ STATE / राज्य ]
         </span>
         {allRegions.map((item) => (
           <Link
             key={item.id}
             href={`/state/${item.slug_en}`}
-            className={`rounded-full border px-3.5 py-1 text-xs font-semibold ${
+            className={`rounded-full border px-3.5 py-1 text-xs font-bold transition-colors ${
               item.slug_en === region.slug_en
-                ? "border-charcoal bg-charcoal text-white dark:border-accent dark:bg-accent dark:text-canvas"
-                : "border-rule bg-panel text-ink hover:border-accent hover:text-accent"
+                ? "border-ink bg-ink text-surface dark:border-accent dark:bg-accent dark:text-[#FAF8F3]"
+                : "border-rule-strong bg-surface text-ink hover:border-accent hover:text-accent-dark"
             }`}
           >
             {item.name_hi}

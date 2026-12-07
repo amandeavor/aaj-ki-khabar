@@ -1,0 +1,115 @@
+import type { Author, CategoryOrRegion } from "@/types/cms";
+
+export const DEFAULT_CATEGORIES: CategoryOrRegion[] = [
+  {
+    id: "cat-india",
+    name_hi: "देश",
+    slug_en: "india",
+    kind: "category",
+    seo_description: "भारत की प्रमुख राष्ट्रीय खबरें, नीतियां और घटनाक्रम।",
+    display_order: 1,
+  },
+  {
+    id: "cat-politics",
+    name_hi: "राजनीति",
+    slug_en: "politics",
+    kind: "category",
+    seo_description: "संसद, चुनाव और नीतिगत फैसलों की ताज़ा खबरें।",
+    display_order: 2,
+  },
+  {
+    id: "cat-sports",
+    name_hi: "खेल",
+    slug_en: "sports",
+    kind: "category",
+    seo_description: "क्रिकेट, ओलंपिक और खेल जगत के ताज़ा समाचार।",
+    display_order: 3,
+  },
+  {
+    id: "cat-entertainment",
+    name_hi: "मनोरंजन",
+    slug_en: "entertainment",
+    kind: "category",
+    seo_description: "सिनेमा, कला और मनोरंजन जगत की ताज़ा खबरें।",
+    display_order: 4,
+  },
+  {
+    id: "cat-business",
+    name_hi: "बिज़नेस",
+    slug_en: "business",
+    kind: "category",
+    seo_description: "बाज़ार, अर्थव्यवस्था और व्यक्तिगत वित्त समाचार।",
+    display_order: 5,
+  },
+  {
+    id: "cat-tech",
+    name_hi: "टेक",
+    slug_en: "tech",
+    kind: "category",
+    seo_description: "तकनीक, डिजिटल सेवाएं और नवाचार समाचार।",
+    display_order: 6,
+  },
+];
+
+export const DEFAULT_REGIONS: CategoryOrRegion[] = [
+  {
+    id: "reg-uttarakhand",
+    name_hi: "उत्तराखंड",
+    slug_en: "uttarakhand",
+    kind: "region",
+    seo_description: "उत्तराखंड के सभी जिलों की ताज़ा खबरें।",
+    display_order: 1,
+  },
+  {
+    id: "reg-up",
+    name_hi: "उत्तर प्रदेश",
+    slug_en: "uttar-pradesh",
+    kind: "region",
+    seo_description: "उत्तर प्रदेश की प्रमुख और स्थानीय खबरें।",
+    display_order: 2,
+  },
+  {
+    id: "reg-delhi",
+    name_hi: "दिल्ली",
+    slug_en: "delhi",
+    kind: "region",
+    seo_description: "दिल्ली और एनसीआर के प्रमुख समाचार।",
+    display_order: 3,
+  },
+  {
+    id: "reg-bihar",
+    name_hi: "बिहार",
+    slug_en: "bihar",
+    kind: "region",
+    seo_description: "बिहार की ताज़ा स्थानीय और राज्य खबरें।",
+    display_order: 4,
+  },
+  {
+    id: "reg-rajasthan",
+    name_hi: "राजस्थान",
+    slug_en: "rajasthan",
+    kind: "region",
+    seo_description: "राजस्थान के सभी जिलों के समाचार।",
+    display_order: 5,
+  },
+  {
+    id: "reg-mp",
+    name_hi: "मध्य प्रदेश",
+    slug_en: "madhya-pradesh",
+    kind: "region",
+    seo_description: "मध्य प्रदेश की ताज़ा खबरें।",
+    display_order: 6,
+  },
+];
+
+export const DEFAULT_DESK_AUTHOR: Author = {
+  id: "author-desk",
+  name_hi: "ताज़ा समाचार डेस्क",
+  name_en: "Taaza Samachar Desk",
+  slug: "taaza-samachar-desk",
+  avatar_url: "/images/author-placeholder.svg",
+  designation_hi: "संपादकीय डेस्क",
+  bio_hi: "",
+  email: "",
+  social_links: {},
+};

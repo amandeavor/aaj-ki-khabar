@@ -1,53 +1,57 @@
+import { TagIcon } from "@sanity/icons/Tag";
 import { defineField, defineType } from "sanity";
 import { generateHinglishSlug } from "@/lib/hindi";
-import { validateAsciiSlug, validateHindiUnicode } from "./validation";
+import { AutoSlugInput } from "../components/AutoSlugInput";
+import { validateHindiUnicode, validateOptionalAsciiSlug } from "./validation";
 
 export const categoryOrRegion = defineType({
   name: "categoryOrRegion",
-  title: "Category / Region",
+  title: "Category / State",
   type: "document",
+  icon: TagIcon,
   fields: [
     defineField({
       name: "name_hi",
-      title: "Name (Hindi)",
+      title: "Display Name",
       type: "string",
       validation: (rule) => rule.required().custom(validateHindiUnicode),
     }),
     defineField({
-      name: "slug_en",
-      title: "ASCII Slug",
-      type: "slug",
-      options: {
-        source: "name_hi",
-        slugify: (input: string) => generateHinglishSlug(input),
-      },
-      validation: (rule) => rule.required().custom(validateAsciiSlug),
-    }),
-    defineField({
       name: "kind",
-      title: "Taxonomy Type",
+      title: "Type",
       type: "string",
       initialValue: "category",
       options: {
         list: [
-          { title: "Category (श्रेणी)", value: "category" },
-          { title: "Region / State (राज्य/शहर)", value: "region" },
+          { title: "Category (e.g. India, Sports, Politics)", value: "category" },
+          { title: "State / Region (e.g. Uttarakhand, Delhi)", value: "region" },
         ],
         layout: "radio",
       },
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: "slug_en",
+      title: "URL Slug (Auto-generated)",
+      type: "slug",
+      components: { input: AutoSlugInput },
+      options: {
+        source: "name_hi",
+        slugify: (input: string) => generateHinglishSlug(input),
+      },
+      validation: (rule) => rule.custom(validateOptionalAsciiSlug),
+    }),
+    defineField({
       name: "parent_id",
-      title: "Parent Category / Region",
+      title: "Parent Category (Optional — for subcategories only)",
       type: "reference",
       to: [{ type: "categoryOrRegion" }],
     }),
     defineField({
       name: "seo_description",
-      title: "SEO Description",
+      title: "Description (Optional)",
       type: "text",
-      rows: 3,
+      rows: 2,
       validation: (rule) => rule.max(160).custom(validateHindiUnicode),
     }),
     defineField({
@@ -67,7 +71,7 @@ export const categoryOrRegion = defineType({
     prepare({ title, subtitle, kind }) {
       return {
         title: title || "Untitled",
-        subtitle: `${kind === "region" ? "राज्य/शहर" : "श्रेणी"} • /${subtitle ?? ""}`,
+        subtitle: `${kind === "region" ? "State/Region" : "Category"} • /${subtitle ?? ""}`,
       };
     },
   },

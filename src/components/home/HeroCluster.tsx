@@ -1,4 +1,4 @@
-import { Clock3, MapPin } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { LeadHeroCard, SecondaryLeadCard } from "@/components/ui/ArticleCard";
 import { LatestNewsPanel } from "@/components/ui/LatestNewsPanel";
 import type { Article } from "@/types/cms";
@@ -7,53 +7,87 @@ interface HeroClusterProps {
   primaryLead: Article;
   secondaryLeads: Article[];
   latestWire: Article[];
+  showLatestWire?: boolean;
 }
 
 export function HeroCluster({
   primaryLead,
   secondaryLeads,
   latestWire,
+  showLatestWire = true,
 }: HeroClusterProps) {
-  const featuredIds = new Set([primaryLead.id, ...secondaryLeads.map((article) => article.id)]);
-  const otherLatest = latestWire.filter((article) => !featuredIds.has(article.id)).slice(0, 5);
+  const featuredIds = new Set([
+    primaryLead.id,
+    ...secondaryLeads.map((article) => article.id),
+  ]);
+  const otherLatest = latestWire
+    .filter((article) => !featuredIds.has(article.id))
+    .slice(0, 5);
   const headlines = otherLatest.length ? otherLatest : latestWire.slice(0, 5);
 
   return (
-    <section aria-labelledby="lead-heading">
-      <div className="section-heading mb-3 gap-x-2 pb-1.5 sm:mb-4">
-        <h2 id="lead-heading" className="section-title text-[clamp(1.35rem,2.3vw,2.125rem)]">मुख्य ख़बरें</h2>
-        <nav aria-label="होमपेज के अनुभाग" className="flex items-center gap-2.5 sm:gap-5">
-          {headlines.length > 0 ? (
-            <a href="#latest-wire" className="flex min-h-10 items-center gap-1.5 rounded-sm text-xs font-bold text-muted hover:text-accent sm:text-sm">
-              <Clock3 className="hidden size-4 text-accent min-[370px]:block" aria-hidden="true" />
-              ताज़ा ख़बरें
+    <section aria-labelledby="lead-heading" className="space-y-6">
+      <div className="section-heading">
+        <div className="flex flex-wrap items-baseline gap-3">
+          <span className="meta-mono text-muted" lang="en">
+            01
+          </span>
+          <h2 id="lead-heading" className="section-title">
+            मुख्य ख़बरें<span className="text-accent" aria-hidden="true">.</span>
+          </h2>
+        </div>
+
+        <nav aria-label="होमपेज के अनुभाग" className="flex items-center gap-5">
+          {showLatestWire && headlines.length > 0 ? (
+            <a
+              href="#latest-wire"
+              className="inline-flex items-center gap-1 text-[13px] font-bold text-muted underline-offset-4 transition-colors hover:text-accent-dark hover:underline"
+            >
+              <span>ताज़ा ख़बरें</span>
+              <ArrowDown className="size-3.5" aria-hidden="true" />
             </a>
           ) : null}
-          <a href="#regional-news" className="flex min-h-10 items-center gap-1.5 rounded-sm text-xs font-bold text-muted hover:text-accent sm:text-sm">
-            <MapPin className="hidden size-4 text-accent min-[370px]:block" aria-hidden="true" />
-            राज्य / शहर
+          <a
+            href="#regional-news"
+            className="inline-flex items-center gap-1 text-[13px] font-bold text-muted underline-offset-4 transition-colors hover:text-accent-dark hover:underline"
+          >
+            <span>राज्य / शहर</span>
+            <ArrowDown className="size-3.5" aria-hidden="true" />
           </a>
         </nav>
       </div>
 
-      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] xl:gap-7">
+      {/* Comfortable 2-column top layout (Lead Story + Latest Wire) */}
+      <div
+        className={`grid items-start gap-6 lg:gap-8 ${
+          showLatestWire && headlines.length > 0
+            ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]"
+            : ""
+        }`}
+      >
         <LeadHeroCard article={primaryLead} />
 
-        {secondaryLeads.length ? (
-          <div className="min-w-0 divide-y divide-rule border-t border-rule pt-4 md:border-t-0 md:pt-0 xl:border-x xl:border-rule xl:px-5">
-            {secondaryLeads.map((article, index) => (
-              <SecondaryLeadCard key={article.id} article={article} featured={index === 0} />
-            ))}
-          </div>
+        {showLatestWire && headlines.length > 0 ? (
+          <LatestNewsPanel
+            id="latest-wire"
+            articles={headlines}
+            headingLevel={3}
+          />
         ) : null}
-
-        <LatestNewsPanel
-          id="latest-wire"
-          articles={headlines}
-          headingLevel={3}
-          className="md:col-span-2 md:max-xl:[&>ol]:grid md:max-xl:[&>ol]:grid-cols-2 md:max-xl:[&>ol]:gap-x-5 xl:col-span-1"
-        />
       </div>
+
+      {/* Breathable 3-column secondary leads row */}
+      {secondaryLeads.length > 0 ? (
+        <div className="grid gap-5 border-t border-rule pt-6 sm:grid-cols-2 lg:grid-cols-3">
+          {secondaryLeads.map((article, index) => (
+            <SecondaryLeadCard
+              key={article.id}
+              article={article}
+              featured={index === 0}
+            />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

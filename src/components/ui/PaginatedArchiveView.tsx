@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { StandardGridCard } from "@/components/ui/ArticleCard";
 import type { PaginatedArticlesResult } from "@/types/cms";
@@ -20,35 +21,43 @@ export function PaginatedArchiveView({
   const { items, page, totalPages, total } = results;
 
   return (
-    <main className="space-y-6">
-      <nav aria-label="ब्रेडक्रंब" className="text-xs text-muted">
-        <ol className="flex items-center gap-1.5">
+    <main className="space-y-7">
+      <nav aria-label="ब्रेडक्रंब" className="meta-mono text-[11px] text-muted">
+        <ol className="flex items-center gap-2">
           <li>
-            <Link href="/" className="font-semibold hover:text-accent hover:underline">
+            <Link href="/" className="hover:text-accent-dark hover:underline">
               होम
             </Link>
           </li>
           <li aria-hidden="true">/</li>
-          <li className="font-semibold text-ink">{breadcrumbLabel}</li>
+          <li className="text-ink">{breadcrumbLabel}</li>
         </ol>
       </nav>
 
-      <header className="space-y-2 border-b border-rule pb-4 md:pb-5">
-        <h1 className="text-3xl font-bold leading-[1.35] text-ink md:text-4xl">
+      <header className="space-y-3 border-t border-b border-rule-strong py-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <span className="meta-mono text-accent-dark" lang="en">
+            [ ARCHIVE INDEX ]
+          </span>
+          <p className="meta-mono text-[11px] text-muted tabular-nums">
+            TOTAL: {total} · PAGE {page} / {totalPages}
+          </p>
+        </div>
+
+        <h1 className="hindi-matra-safe text-3xl font-extrabold leading-[1.2] tracking-[-0.02em] text-ink md:text-5xl">
           {title}
+          <span className="text-accent" aria-hidden="true">.</span>
         </h1>
+
         {description ? (
-          <p className="text-sm md:text-base leading-[1.75] text-muted">
+          <p className="max-w-3xl text-sm leading-[1.75] text-muted md:text-base">
             {description}
           </p>
         ) : null}
-        <p className="text-xs font-semibold text-muted tabular-nums">
-          कुल समाचार: {total} • पृष्ठ {page} / {totalPages}
-        </p>
       </header>
 
       {items.length === 0 ? (
-        <div className="rounded-2xl border border-rule bg-surface p-8 text-center text-muted">
+        <div className="border border-rule bg-surface p-8 text-center text-sm text-muted">
           इस अनुभाग में अभी कोई प्रकाशित समाचार उपलब्ध नहीं है।
         </div>
       ) : (
@@ -62,19 +71,19 @@ export function PaginatedArchiveView({
         </section>
       )}
 
-      {/* Crawlable server-rendered pagination using real <a href> links */}
       {totalPages > 1 ? (
         <nav
           aria-label="पृष्ठ नेविगेशन"
-          className="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-rule bg-surface p-3.5"
+          className="flex flex-wrap items-center justify-center gap-2 border-t border-rule pt-6"
         >
           {page > 1 ? (
             <a
               href={page - 1 === 1 ? basePath : `${basePath}?page=${page - 1}`}
               rel="prev"
-              className="rounded-lg border border-rule-strong bg-panel px-3.5 py-1.5 text-sm font-semibold text-ink hover:border-accent hover:text-accent"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rule bg-surface px-4 py-2 meta-mono text-[11px] text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent"
             >
-              ← पिछला पृष्ठ
+              <ArrowLeft className="size-3.5" aria-hidden="true" />
+              <span>पिछला पृष्ठ</span>
             </a>
           ) : null}
 
@@ -83,13 +92,13 @@ export function PaginatedArchiveView({
               key={p}
               href={p === 1 ? basePath : `${basePath}?page=${p}`}
               aria-current={p === page ? "page" : undefined}
-              className={`rounded-lg border px-3.5 py-1.5 text-sm font-semibold tabular-nums ${
+              className={`rounded-lg border px-3.5 py-2 meta-mono text-[11px] tabular-nums transition-colors ${
                 p === page
-                  ? "border-charcoal bg-charcoal text-white dark:border-accent dark:bg-accent dark:text-canvas"
-                  : "border-rule bg-panel text-ink hover:border-accent hover:text-accent"
+                  ? "border-accent bg-accent text-on-accent"
+                  : "border-rule bg-surface text-ink hover:border-accent/55"
               }`}
             >
-              {p}
+              {String(p).padStart(2, "0")}
             </a>
           ))}
 
@@ -97,9 +106,10 @@ export function PaginatedArchiveView({
             <a
               href={`${basePath}?page=${page + 1}`}
               rel="next"
-              className="rounded-lg border border-rule-strong bg-panel px-3.5 py-1.5 text-sm font-semibold text-ink hover:border-accent hover:text-accent"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rule bg-surface px-4 py-2 meta-mono text-[11px] text-ink transition-colors hover:border-accent hover:bg-accent hover:text-on-accent"
             >
-              अगला पृष्ठ →
+              <span>अगला पृष्ठ</span>
+              <ArrowRight className="size-3.5" aria-hidden="true" />
             </a>
           ) : null}
         </nav>

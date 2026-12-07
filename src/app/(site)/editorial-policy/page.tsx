@@ -4,7 +4,7 @@ import { CompliancePageShell } from "@/components/layout/CompliancePageShell";
 export const metadata: Metadata = {
   title: "संपादकीय एवं तथ्य-जांच नीति (Editorial & Fact-Check Policy)",
   description:
-    "आज की खबर की संपादकीय प्रक्रिया, भूमिका-आधारित समीक्षा प्रणाली (RBAC) और तथ्य-जांच मानक।",
+    "ताज़ा समाचार की संपादकीय प्रक्रिया, भूमिका-आधारित समीक्षा प्रणाली (RBAC) और तथ्य-जांच मानक।",
 };
 
 export default function EditorialPolicyPage() {
@@ -18,7 +18,7 @@ export default function EditorialPolicyPage() {
         1. त्रि-स्तरीय संपादकीय समीक्षा प्रणाली
       </h2>
       <p>
-        आज की खबर पर प्रत्येक रिपोर्ट प्रकाशन से पहले तीन स्तरों की जांच से गुजरती है:
+        ताज़ा समाचार पर प्रत्येक रिपोर्ट प्रकाशन से पहले तीन स्तरों की जांच से गुजरती है:
       </p>
       <ul className="list-disc pl-6 space-y-1.5">
         <li>

@@ -1,4 +1,4 @@
-# आज की खबर · Aaj Ki Khabar
+# ताज़ा समाचार · Taaza Samachar
 
 A Hindi news site built with Next.js and Sanity. Without a Sanity project ID, it serves sample articles so the site can be previewed locally.
 

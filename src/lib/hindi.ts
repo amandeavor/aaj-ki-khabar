@@ -492,12 +492,6 @@ export function extractPlainTextFromBlocks(
       if (block._type === "block") {
         return block.children.map((span) => span.text).join("");
       }
-      if (block._type === "factCheck") {
-        return `${block.claim_hi} ${block.truth_hi}`;
-      }
-      if (block._type === "readAlso") {
-        return block.article?.title_hi ?? "";
-      }
       return "";
     })
     .join(" ")

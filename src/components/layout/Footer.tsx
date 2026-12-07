@@ -1,87 +1,127 @@
-import { ArrowUpRight, MessageCircle } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/repository";
+import type { SiteSettings } from "@/types/cms";
 import { MastheadLogo } from "./MastheadLogo";
 
-const CATEGORY_LINKS = [
-  { label: "देश", href: "/category/india" },
-  { label: "राजनीति", href: "/category/politics" },
-  { label: "खेल", href: "/category/sports" },
-  { label: "मनोरंजन", href: "/category/entertainment" },
-  { label: "बिज़नेस", href: "/category/business" },
-  { label: "टेक", href: "/category/tech" },
-  { label: "वीडियो", href: "/category/video" },
+const SECTION_LINKS = [
+  { label: "India", href: "/category/india" },
+  { label: "Politics", href: "/category/politics" },
+  { label: "Sports", href: "/category/sports" },
+  { label: "Entertainment", href: "/category/entertainment" },
+  { label: "Business", href: "/category/business" },
+  { label: "Tech", href: "/category/tech" },
 ];
 
-const STATE_LINKS = [
-  { label: "उत्तराखंड", href: "/state/uttarakhand" },
-  { label: "उत्तर प्रदेश", href: "/state/uttar-pradesh" },
-  { label: "दिल्ली", href: "/state/delhi" },
-  { label: "बिहार", href: "/state/bihar" },
-  { label: "राजस्थान", href: "/state/rajasthan" },
-  { label: "मध्य प्रदेश", href: "/state/madhya-pradesh" },
+const POLICY_LINKS = [
+  { label: "About Us", href: "/about" },
+  { label: "Contact", href: "/contact" },
+  { label: "Editorial Policy", href: "/editorial-policy" },
+  { label: "Corrections Policy", href: "/corrections-policy" },
+  { label: "Grievance Officer", href: "/grievance-officer" },
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms of Use", href: "/terms" },
 ];
 
-const COMPLIANCE_LINKS = [
-  { label: "हमारे बारे में", href: "/about" },
-  { label: "संपर्क करें", href: "/contact" },
-  { label: "संपादकीय नीति", href: "/editorial-policy" },
-  { label: "सुधार नीति", href: "/corrections-policy" },
-  { label: "शिकायत अधिकारी", href: "/grievance-officer" },
-  { label: "प्राइवेसी पॉलिसी", href: "/privacy-policy" },
-  { label: "नियम व शर्तें", href: "/terms" },
-];
+interface FooterProps {
+  siteSettings?: SiteSettings;
+}
 
-export function Footer() {
+export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
+  const telHref = siteSettings.contact_phone
+    ? `tel:${siteSettings.contact_phone.replace(/[^+\d]/g, "")}`
+    : "";
+
   return (
-    <footer className="mt-8 border-t border-rule bg-charcoal pb-[calc(3.75rem+env(safe-area-inset-bottom))] text-on-charcoal-muted [--focus-color:var(--color-accent-light)] md:mt-12 md:pb-0">
-      <div className="site-shell space-y-9 py-8 md:py-10">
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/15 bg-white/5 p-4 md:p-5">
-          <div className="flex items-start gap-3">
-            <MessageCircle className="mt-0.5 size-6 shrink-0 text-emerald-300" aria-hidden="true" />
-            <div>
-              <h2 className="text-lg font-bold text-white">WhatsApp पर ताज़ा ख़बरें</h2>
-              <p className="text-sm text-on-charcoal-muted">ब्रेकिंग न्यूज़ और अपने राज्य के अपडेट पाएं।</p>
-            </div>
-          </div>
-          <a
-            href="https://whatsapp.com/channel/aajkikhabar"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-300 px-3.5 text-sm font-bold text-[#163629] hover:bg-emerald-200 focus-visible:outline-emerald-300"
-          >
-            चैनल से जुड़ें
-            <ArrowUpRight className="size-4" aria-hidden="true" />
-          </a>
-        </section>
-
-        {/* Directory Tree */}
-        <div className="grid grid-cols-1 gap-8 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-3">
-            <MastheadLogo variant="dark" />
-            <p className="text-xs leading-[1.8] text-on-charcoal-muted">
-              तेज़, निष्पक्ष और तथ्यपरक हिंदी डिजिटल समाचार पोर्टल। गूगल न्यूज़ और डिजिटल मीडिया आचार संहिता के अनुरूप प्रकाशित।
+    <footer
+      lang="en"
+      className="grain-surface relative mt-14 overflow-hidden border-t-2 border-t-accent bg-charcoal pb-[calc(3.75rem+env(safe-area-inset-bottom))] font-brand text-on-charcoal-muted [--focus-color:var(--color-accent-light)] md:mt-20 md:pb-0"
+    >
+      <div className="site-shell relative z-10 space-y-10 py-11 md:py-14">
+        <div className="flex flex-col justify-between gap-6 border-b border-[#F5F5F5]/14 pb-8 lg:flex-row lg:items-end">
+          <div className="space-y-2.5">
+            <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-accent-light">
+              {siteSettings.site_tagline_en}
             </p>
-            <p className="text-xs text-on-charcoal-muted">
-              संपर्क:{" "}
+            <p className="text-[clamp(1.75rem,3.6vw,3rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[#F5F5F5]">
+              Facts, Context &amp;{" "}
+              <span className="accent-serif font-normal text-accent-light">
+                Clarity
+              </span>
+              <span className="text-accent-light" aria-hidden="true">
+                .
+              </span>
+            </p>
+          </div>
+
+          {siteSettings.whatsapp_url ? (
+            <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#F5F5F5]/18 bg-[#F5F5F5]/[0.04] p-4 sm:min-w-[320px]">
+              <div className="space-y-0.5">
+                <p className="text-[10px] font-semibold tracking-[0.12em] uppercase text-accent-light">
+                  WhatsApp Updates
+                </p>
+                <h2 className="text-sm font-bold text-[#F5F5F5]">
+                  Get Instant Breaking Alerts
+                </h2>
+              </div>
               <a
-                href="tel:+919412511844"
-                className="font-brand font-semibold text-white tabular-nums hover:text-accent-light hover:underline"
+                href={siteSettings.whatsapp_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#F5F5F5]/75 bg-[#F5F5F5] px-4 text-xs font-bold text-[#121212] transition-colors hover:border-accent-light hover:bg-accent-light hover:text-[#121212]"
               >
-                +91 94125 11844
+                <span>Join Channel</span>
+                <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </a>
+            </section>
+          ) : null}
+        </div>
+
+        <div className="grid grid-cols-1 gap-8 text-sm sm:grid-cols-2 lg:grid-cols-3">
+          <div className="space-y-4">
+            <MastheadLogo
+              variant="dark"
+              titleHi={siteSettings.site_title_hi}
+              taglineEn={siteSettings.site_tagline_en}
+            />
+            <p className="max-w-sm text-[13px] leading-[1.7] text-on-charcoal-muted">
+              Independent digital newsroom delivering verified national, regional,
+              business, sports, and technology reporting across India.
             </p>
+            {siteSettings.contact_phone ? (
+              <p className="text-xs font-medium text-[#F5F5F5]">
+                Phone:{" "}
+                <a
+                  href={telHref}
+                  className="underline underline-offset-4 hover:text-accent-light"
+                >
+                  {siteSettings.contact_phone}
+                </a>
+              </p>
+            ) : null}
+            {siteSettings.contact_email ? (
+              <p className="text-xs font-medium text-[#F5F5F5]">
+                Email:{" "}
+                <a
+                  href={`mailto:${siteSettings.contact_email}`}
+                  className="underline underline-offset-4 hover:text-accent-light"
+                >
+                  {siteSettings.contact_email}
+                </a>
+              </p>
+            ) : null}
           </div>
 
           <div>
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-on-charcoal-muted">
-              प्रमुख श्रेणियां
+            <h3 className="mb-3.5 text-xs font-bold tracking-[0.12em] uppercase text-[#F5F5F5]">
+              Sections
             </h3>
-            <ul className="grid grid-cols-2 gap-2">
-              {CATEGORY_LINKS.map((item) => (
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[13px]">
+              {SECTION_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-on-charcoal-muted hover:text-white hover:underline"
+                    className="text-on-charcoal-muted transition-colors hover:text-[#F5F5F5] hover:underline underline-offset-4"
                   >
                     {item.label}
                   </Link>
@@ -91,33 +131,15 @@ export function Footer() {
           </div>
 
           <div>
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-on-charcoal-muted">
-              राज्य समाचार
+            <h3 className="mb-3.5 text-xs font-bold tracking-[0.12em] uppercase text-[#F5F5F5]">
+              Editorial &amp; Policies
             </h3>
-            <ul className="grid grid-cols-2 gap-2">
-              {STATE_LINKS.map((item) => (
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[13px]">
+              {POLICY_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-on-charcoal-muted hover:text-white hover:underline"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-on-charcoal-muted">
-              अनुपालन व नीतियां
-            </h3>
-            <ul className="space-y-2">
-              {COMPLIANCE_LINKS.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="text-on-charcoal-muted hover:text-white hover:underline"
+                    className="text-on-charcoal-muted transition-colors hover:text-[#F5F5F5] hover:underline underline-offset-4"
                   >
                     {item.label}
                   </Link>
@@ -127,19 +149,22 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-white/15 pt-5 text-xs text-on-charcoal-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-[#F5F5F5]/14 pt-5 text-xs text-on-charcoal-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © 2026 आज की खबर (Aaj Ki Khabar Digital Media Pvt. Ltd.)। सर्वाधिकार सुरक्षित।
+            © 2026 {siteSettings.site_tagline_en}. All rights reserved.
           </p>
-          <div className="flex flex-wrap gap-4 font-brand">
-            <Link href="/news-sitemap.xml" className="hover:text-white hover:underline">
+          <div className="flex flex-wrap gap-5 text-[12px] font-medium">
+            <Link
+              href="/news-sitemap.xml"
+              className="hover:text-[#F5F5F5] hover:underline underline-offset-4"
+            >
               News Sitemap
             </Link>
-            <Link href="/sitemap.xml" className="hover:text-white hover:underline">
+            <Link
+              href="/sitemap.xml"
+              className="hover:text-[#F5F5F5] hover:underline underline-offset-4"
+            >
               Archive Sitemap
-            </Link>
-            <Link href="/studio" className="hover:text-white hover:underline">
-              Editorial Studio
             </Link>
           </div>
         </div>

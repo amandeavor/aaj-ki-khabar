@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { formatRelativeHindi } from "@/lib/hindi";
 import type { Article } from "@/types/cms";
@@ -11,8 +11,10 @@ const compactDate = new Intl.DateTimeFormat("hi-IN", {
   year: "numeric",
 });
 
-export function getArticleHref(article: Pick<Article, "slug_en" | "category">): string {
-  return `/${article.category.slug_en}/${article.slug_en}`;
+export function getArticleHref(
+  article: Pick<Article, "slug_en" | "category">
+): string {
+  return `/${article.category?.slug_en || "india"}/${article.slug_en}`;
 }
 
 export function LeadHeroCard({ article }: { article: Article }) {
@@ -20,39 +22,49 @@ export function LeadHeroCard({ article }: { article: Article }) {
     <article className="min-w-0">
       <Link
         href={getArticleHref(article)}
-        className="group block overflow-hidden rounded-2xl border border-rule bg-surface shadow-[0_1px_3px_rgba(39,37,31,0.04)] transition-[border-color,box-shadow] duration-200 hover:border-accent/40 hover:shadow-[0_12px_28px_-14px_rgba(39,37,31,0.16)]"
+        className="group block overflow-hidden rounded-2xl border border-rule bg-surface shadow-[0_1px_4px_rgba(18,18,18,0.04)] transition-colors duration-150 hover:border-accent/55 dark:shadow-none"
       >
-        <div className="aspect-video overflow-hidden bg-rule sm:aspect-[1.95/1]">
+        <div className="relative aspect-video overflow-hidden border-b border-rule bg-panel sm:aspect-[1.9/1]">
           <NewsImage
             src={article.featured_image.asset_url}
             alt={article.featured_image.alt_text_hi}
             width={1200}
             height={675}
             priority
-            sizes="(min-width: 1328px) 608px, (min-width: 1280px) 47vw, (min-width: 768px) 58vw, 100vw"
-            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.02] sm:object-[center_28%]"
+            sizes="(min-width: 1328px) 760px, (min-width: 1024px) 60vw, 100vw"
+            className="h-full w-full object-cover sm:object-[center_28%]"
           />
+          {article.is_live_blog ? (
+            <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[11px] font-bold tracking-wide text-on-accent">
+              <span className="size-1.5 rounded-full bg-on-accent" aria-hidden="true" />
+              लाइव अपडेट
+            </span>
+          ) : null}
         </div>
-        <div className="space-y-2.5 px-4 py-4 sm:px-6 sm:py-5">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs leading-relaxed text-muted">
-            <span className="font-bold text-accent">{article.region?.name_hi ?? article.category.name_hi}</span>
-            {article.is_live_blog ? (
-              <span className="inline-flex items-center gap-1.5 rounded-md bg-accent-wash px-2 py-0.5 font-bold text-accent">
-                <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-                लाइव अपडेट
-              </span>
-            ) : null}
-            <time dateTime={article.published_at}>{formatRelativeHindi(article.published_at)}</time>
+
+        <div className="space-y-3 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center gap-2.5 text-[13px] font-semibold text-muted">
+            <span className="rounded-full border border-accent/25 bg-accent-wash px-2.5 py-0.5 font-bold text-accent-dark">
+              {article.region?.name_hi ?? article.category.name_hi}
+            </span>
+            <time dateTime={article.published_at}>
+              {formatRelativeHindi(article.published_at)}
+            </time>
           </div>
-          <h3 className="font-editorial text-[clamp(1.5rem,2.6vw,2.3rem)] leading-[1.34] text-pretty text-ink transition-colors duration-150 group-hover:text-accent">
+
+          <h2 className="hindi-matra-safe font-headline-hi text-[24px] font-bold leading-[1.4] tracking-[-0.015em] text-pretty text-ink transition-colors duration-150 group-hover:text-accent-dark sm:text-[30px] lg:text-[36px]">
             {article.title_hi}
-          </h3>
-          <div className="flex items-center justify-between gap-3">
-            <p className="line-clamp-2 text-sm leading-[1.7] text-muted sm:text-[0.9375rem]">
+          </h2>
+
+          <div className="flex items-end justify-between gap-4 pt-1">
+            <p className="line-clamp-2 text-sm leading-[1.75] text-muted sm:text-[0.95rem]">
               {article.summary_hi}
             </p>
-            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-wash text-accent transition-colors duration-150 group-hover:bg-accent group-hover:text-white">
-              <ArrowUpRight className="size-[1.125rem]" />
+            <span
+              aria-hidden="true"
+              className="grid size-9 shrink-0 place-items-center rounded-lg border border-rule bg-panel/60 text-ink transition-colors duration-150 group-hover:border-accent group-hover:bg-accent group-hover:text-on-accent"
+            >
+              <ArrowUpRight className="size-4" />
             </span>
           </div>
         </div>
@@ -61,33 +73,40 @@ export function LeadHeroCard({ article }: { article: Article }) {
   );
 }
 
-export function SecondaryLeadCard({ article, featured = false }: { article: Article; featured?: boolean }) {
+export function SecondaryLeadCard({
+  article,
+}: {
+  article: Article;
+  featured?: boolean;
+}) {
   return (
-    <article className="min-w-0 py-3.5 first:pt-0 last:pb-0">
+    <article className="min-w-0">
       <Link
         href={getArticleHref(article)}
-        className={`group flex flex-row-reverse items-start gap-3 rounded-lg ${featured ? "md:block" : ""}`}
+        className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-rule bg-surface p-4 shadow-[0_1px_3px_rgba(18,18,18,0.03)] transition-colors duration-150 hover:border-accent/55 dark:shadow-none"
       >
-        <div className={`aspect-[4/3] w-[5.25rem] shrink-0 overflow-hidden rounded-lg bg-rule sm:w-[5.75rem] ${featured ? "md:aspect-video md:w-full md:rounded-xl" : ""}`}>
-          <NewsImage
-            src={article.featured_image.asset_url}
-            alt={article.featured_image.alt_text_hi}
-            width={640}
-            height={360}
-            sizes={featured ? "(min-width: 1328px) 304px, (min-width: 1280px) 25vw, (min-width: 768px) 40vw, 92px" : "92px"}
-            className="h-full w-full object-cover"
-          />
-        </div>
-        <div className={`min-w-0 flex-1 ${featured ? "md:mt-2.5" : ""}`}>
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted">
-            <span className="font-bold text-accent">
+        <div>
+          <div className="aspect-video w-full overflow-hidden rounded-lg border border-rule bg-panel">
+            <NewsImage
+              src={article.featured_image.asset_url}
+              alt={article.featured_image.alt_text_hi}
+              width={640}
+              height={360}
+              sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
+              className="h-full w-full object-cover"
+            />
+          </div>
+
+          <div className="mt-3.5 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-muted">
+            <span className="rounded-full border border-accent/20 bg-accent-wash px-2.5 py-0.5 font-bold text-accent-dark">
               {article.category.name_hi}
             </span>
             <time dateTime={article.published_at}>
               {formatRelativeHindi(article.published_at)}
             </time>
           </div>
-          <h3 className={`mt-1 text-[0.9375rem] leading-[1.4] font-bold text-ink group-hover:text-accent ${featured ? "md:text-lg lg:text-xl" : ""}`}>
+
+          <h3 className="mt-2 text-[16px] font-bold leading-[1.45] text-ink transition-colors group-hover:text-accent-dark sm:text-[18px]">
             {article.title_hi}
           </h3>
         </div>
@@ -99,59 +118,85 @@ export function SecondaryLeadCard({ article, featured = false }: { article: Arti
 export function StandardGridCard({ article }: { article: Article }) {
   const href = getArticleHref(article);
   const date = new Date(article.published_at);
+
   return (
     <article className="min-w-0">
       <Link
         href={href}
-        className="group block h-full rounded-xl border border-rule bg-surface shadow-[0_1px_2px_rgba(39,37,31,0.03)] transition-[border-color,box-shadow] duration-200 hover:border-accent/40 hover:shadow-[0_10px_24px_-14px_rgba(39,37,31,0.14)]"
+        className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-rule bg-surface shadow-[0_1px_3px_rgba(18,18,18,0.03)] transition-colors duration-150 hover:border-accent/55 dark:shadow-none"
       >
-        <div className="aspect-video w-full overflow-hidden rounded-t-[11px] bg-rule">
-          <NewsImage
-            src={article.featured_image.asset_url}
-            alt={article.featured_image.alt_text_hi}
-            width={640}
-            height={360}
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-            className="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-          />
-        </div>
-        <div className="p-3.5 sm:p-4">
-          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs text-muted">
-            <span className="font-bold text-accent">
-              {article.region?.name_hi ?? article.category.name_hi}
-            </span>
-            {Number.isNaN(date.getTime()) ? null : (
-              <time dateTime={article.published_at}>{compactDate.format(date)}</time>
-            )}
+        <div>
+          <div className="aspect-video w-full overflow-hidden border-b border-rule bg-panel">
+            <NewsImage
+              src={article.featured_image.asset_url}
+              alt={article.featured_image.alt_text_hi}
+              width={640}
+              height={360}
+              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+              className="h-full w-full object-cover"
+            />
           </div>
-          <h3 className="mt-1.5 text-base leading-[1.45] font-bold text-ink transition-colors duration-150 group-hover:text-accent">
-            {article.title_hi}
-          </h3>
+
+          <div className="space-y-2.5 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] font-semibold text-muted">
+              <span className="rounded-full border border-accent/20 bg-accent-wash px-2.5 py-0.5 font-bold text-accent-dark">
+                {article.region?.name_hi ?? article.category.name_hi}
+              </span>
+              {Number.isNaN(date.getTime()) ? null : (
+                <time dateTime={article.published_at}>{compactDate.format(date)}</time>
+              )}
+            </div>
+
+            <h3 className="text-[16px] leading-[1.45] font-bold text-ink transition-colors duration-150 group-hover:text-accent-dark sm:text-[18px]">
+              {article.title_hi}
+            </h3>
+          </div>
         </div>
       </Link>
     </article>
   );
 }
 
-export function CompactListCard({ article }: { article: Article }) {
+export function CompactListCard({
+  article,
+  index,
+}: {
+  article: Article;
+  index?: number;
+}) {
   const href = getArticleHref(article);
+  const idxLabel =
+    typeof index === "number" ? String(index + 1).padStart(2, "0") : null;
+
   return (
-    <article className="py-3.5 first:pt-0 last:pb-0">
+    <article>
       <Link
         href={href}
-        className="group block rounded"
+        className="group flex items-start justify-between gap-3 px-4 py-4 transition-colors duration-150 hover:bg-panel/45"
       >
-        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs text-muted">
-          <span className="font-bold text-accent">
-            {article.category.name_hi}
-          </span>
-          <time dateTime={article.published_at}>
-            {formatRelativeHindi(article.published_at)}
-          </time>
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-x-2 text-[13px] font-semibold text-muted">
+            {idxLabel ? (
+              <span className="font-brand text-[13px] font-bold text-accent-dark tabular-nums">
+                {idxLabel}.
+              </span>
+            ) : null}
+            <span className="font-semibold text-ink/85">{article.category.name_hi}</span>
+            <span aria-hidden="true">·</span>
+            <time dateTime={article.published_at}>
+              {formatRelativeHindi(article.published_at)}
+            </time>
+          </div>
+          <h3 className="text-[16px] leading-[1.48] font-semibold text-ink transition-colors group-hover:text-accent-dark sm:text-[17px]">
+            {article.title_hi}
+          </h3>
         </div>
-        <h3 className="mt-1 text-[15px] leading-[1.45] font-semibold text-ink group-hover:text-accent md:text-base">
-          {article.title_hi}
-        </h3>
+        <span
+          aria-hidden="true"
+          className="mt-1 shrink-0 text-muted transition-colors duration-150 group-hover:text-accent-dark"
+        >
+          <ArrowRight className="size-3.5" />
+        </span>
       </Link>
     </article>
   );

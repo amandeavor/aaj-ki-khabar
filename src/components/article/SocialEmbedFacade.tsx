@@ -22,15 +22,15 @@ class EmbedErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="rounded-xl border border-rule bg-panel p-4 text-sm text-ink">
+        <div className="border border-rule-strong bg-panel p-4 text-sm text-ink">
           <p className="font-semibold">बाहरी मीडिया लोड नहीं हो सका।</p>
           <a
             href={this.props.fallbackUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-1 inline-block text-xs font-semibold text-accent underline"
+            className="mt-1 inline-block meta-mono text-[11px] font-bold text-accent-dark underline"
           >
-            मूल लिंक पर देखें →
+            मूल लिंक पर देखें ↗
           </a>
         </div>
       );
@@ -67,19 +67,19 @@ function EmbedInner({ platform, url, title }: SocialEmbedFacadeProps) {
 
   const platformLabel =
     platform === "youtube"
-      ? "YouTube वीडियो"
+      ? "YOUTUBE VIDEO"
       : platform === "x"
-      ? "X (Twitter) पोस्ट"
-      : "Instagram पोस्ट";
+      ? "X (TWITTER) POST"
+      : "INSTAGRAM POST";
 
   const ytEmbed = platform === "youtube" ? getYouTubeEmbedUrl(url) : null;
 
   return (
     <div className="rounded-xl border border-rule bg-panel p-4">
       {!loaded ? (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 min-h-[110px]">
+        <div className="flex min-h-[100px] flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <span className="font-brand text-[11px] font-bold uppercase tracking-wider text-accent">
+            <span className="meta-mono text-[10px] font-bold text-accent-dark">
               {platformLabel}
             </span>
             <p className="mt-1 text-base font-bold text-ink">
@@ -89,11 +89,11 @@ function EmbedInner({ platform, url, title }: SocialEmbedFacadeProps) {
               डेटा व पेज गति बचाने के लिए यह एम्बेड क्लिक करने पर ही लोड होगा।
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setLoaded(true)}
-              className="cursor-pointer rounded-lg bg-charcoal px-4 py-2 text-xs font-bold text-white transition-colors duration-150 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent dark:bg-accent dark:text-canvas dark:hover:bg-accent-dark"
+              className="cursor-pointer rounded-lg border border-accent bg-accent px-4 py-2 meta-mono text-[11px] font-bold text-on-accent transition-colors duration-150 hover:opacity-90"
             >
               लोड करें ▶
             </button>
@@ -101,14 +101,14 @@ function EmbedInner({ platform, url, title }: SocialEmbedFacadeProps) {
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg border border-rule-strong bg-surface px-3 py-2 text-xs font-semibold text-ink hover:bg-panel"
+              className="rounded-lg border border-rule bg-surface px-3 py-2 meta-mono text-[11px] font-semibold text-ink hover:border-accent/55 hover:bg-panel"
             >
-              मूल पोस्ट
+              मूल पोस्ट ↗
             </a>
           </div>
         </div>
       ) : ytEmbed ? (
-        <div className="aspect-video w-full overflow-hidden rounded-lg border border-rule bg-black">
+        <div className="aspect-video w-full overflow-hidden rounded-lg border border-rule bg-[#121212]">
           <iframe
             src={ytEmbed}
             title={title || "YouTube Video"}
@@ -124,9 +124,9 @@ function EmbedInner({ platform, url, title }: SocialEmbedFacadeProps) {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block rounded-lg border border-rule-strong bg-surface px-3 py-1.5 text-xs font-bold hover:bg-panel"
+            className="inline-block rounded-lg border border-rule bg-surface px-3 py-1.5 meta-mono text-[11px] font-bold hover:border-accent hover:bg-accent hover:text-on-accent"
           >
-            {platformLabel} नए टैब में खोलें →
+            {platformLabel} नए टैब में खोलें ↗
           </a>
         </div>
       )}

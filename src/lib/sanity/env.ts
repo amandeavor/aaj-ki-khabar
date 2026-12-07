@@ -14,5 +14,5 @@ export const isSanityConfigured = Boolean(
 );
 
 export const siteBaseUrl = (
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.aajkikhabar.in"
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.tazasamacharlive.com"
 ).replace(/\/+$/, "");

@@ -1,4 +1,3 @@
-import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import { StandardGridCard } from "@/components/ui/ArticleCard";
 import { getAllCategories, searchArticles } from "@/lib/cms/repository";
@@ -6,7 +5,7 @@ import { getAllCategories, searchArticles } from "@/lib/cms/repository";
 export const metadata: Metadata = {
   title: "खोजें (Search) — हिंदी और हिंग्लिश समाचार खोज",
   description:
-    "आज की खबर पर देवनागरी हिंदी या हिंग्लिश शब्दों से ताज़ा खबरें और विश्लेषण खोजें।",
+    "ताज़ा समाचार पर देवनागरी हिंदी या हिंग्लिश शब्दों से ताज़ा खबरें और विश्लेषण खोजें।",
   robots: { index: false, follow: true },
 };
 
@@ -21,15 +20,25 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
   const [searchRes, categories] = await Promise.all([
     searchArticles(rawQ, category),
-    Promise.resolve(getAllCategories()),
+    getAllCategories(),
   ]);
 
   return (
-    <main className="space-y-6">
-      <header className="space-y-3 rounded-2xl border border-rule bg-panel p-4 md:p-6">
-        <h1 className="section-title">
-          समाचार खोजें
+    <main className="space-y-8">
+      <header className="space-y-4 border-t border-b border-rule-strong bg-surface p-5 md:p-7">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <span className="meta-mono text-accent-dark" lang="en">
+            [ ARCHIVE SEARCH ]
+          </span>
+          <span className="meta-mono text-[10px] text-muted" lang="en">
+            HINDI + HINGLISH INDEX
+          </span>
+        </div>
+
+        <h1 className="hindi-matra-safe text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+          समाचार खोजें<span className="text-accent" aria-hidden="true">.</span>
         </h1>
+
         <p className="text-sm text-muted">
           हिंदी या हिंग्लिश में खोजें। उदाहरण के लिए, दिल्ली या delhi लिखें।
         </p>
@@ -37,38 +46,47 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         <form
           action="/search"
           method="get"
-          className="grid grid-cols-1 gap-3 sm:grid-cols-12"
+          className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-12 sm:items-end"
         >
-          <input
-            type="search"
-            name="q"
-            defaultValue={searchRes.normalizedQuery}
-            placeholder="खबर का शीर्षक, शहर या विषय लिखें…"
-            aria-label="खोज शब्द"
-            autoComplete="off"
-            className="min-h-11 min-w-0 rounded-lg border border-rule-strong bg-canvas px-3.5 text-base text-ink placeholder:text-muted sm:col-span-7"
-          />
+          <div className="sm:col-span-6">
+            <label htmlFor="search-q" className="block meta-mono text-[10px] text-muted">
+              KEYWORD / शीर्षक
+            </label>
+            <input
+              id="search-q"
+              type="search"
+              name="q"
+              defaultValue={searchRes.normalizedQuery}
+              placeholder="खबर का शीर्षक, शहर या विषय लिखें…"
+              autoComplete="off"
+              className="mt-1 min-h-11 w-full border-b border-rule-strong bg-transparent text-base text-ink placeholder:text-muted focus:border-b-2 focus:border-accent focus:outline-none"
+            />
+          </div>
 
-          <select
-            name="category"
-            defaultValue={category}
-            aria-label="श्रेणी फ़िल्टर"
-            className="min-h-11 min-w-0 rounded-lg border border-rule-strong bg-canvas px-3 text-sm font-semibold text-ink sm:col-span-3"
-          >
-            <option value="">सभी श्रेणियां</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.slug_en}>
-                {cat.name_hi}
-              </option>
-            ))}
-          </select>
+          <div className="sm:col-span-4">
+            <label htmlFor="search-cat" className="block meta-mono text-[10px] text-muted">
+              CATEGORY / श्रेणी
+            </label>
+            <select
+              id="search-cat"
+              name="category"
+              defaultValue={category}
+              className="mt-1 min-h-11 w-full border-b border-rule-strong bg-transparent text-sm font-semibold text-ink focus:border-b-2 focus:border-accent focus:outline-none"
+            >
+              <option value="">सभी श्रेणियां</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.slug_en}>
+                  {cat.name_hi}
+                </option>
+              ))}
+            </select>
+          </div>
 
           <button
             type="submit"
-            className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-charcoal px-3 text-sm font-bold text-white transition-colors duration-150 hover:bg-ink dark:bg-accent dark:text-canvas dark:hover:bg-accent-dark sm:col-span-2"
+            className="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-accent bg-accent px-4 meta-mono text-[11px] font-bold text-on-accent transition-colors duration-150 hover:opacity-90 sm:col-span-2"
           >
-            <Search className="size-4" aria-hidden="true" />
-            खोजें
+            खोजें ↗
           </button>
         </form>
 
@@ -76,7 +94,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           <div
             role="alert"
             aria-live="polite"
-            className="rounded-xl border border-accent/25 bg-accent-wash p-3.5 text-sm font-semibold text-accent"
+            className="border border-accent bg-accent-wash p-3.5 text-sm font-semibold text-accent-dark"
           >
             {searchRes.legacyFontError}
           </div>
@@ -84,14 +102,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       </header>
 
       <section aria-label="खोज परिणाम" className="space-y-4">
-        <h2 className="text-base font-bold text-ink tabular-nums">
-          {searchRes.normalizedQuery
-            ? `"${searchRes.normalizedQuery}" के लिए ${searchRes.items.length} परिणाम`
-            : `नवीनतम समाचार (${searchRes.items.length})`}
-        </h2>
+        <div className="border-b border-rule pb-2">
+          <h2 className="meta-mono text-xs font-bold text-ink tabular-nums">
+            {searchRes.normalizedQuery
+              ? `"${searchRes.normalizedQuery}" · ${searchRes.items.length} RESULTS`
+              : `LATEST WIRE · ${searchRes.items.length} RESULTS`}
+          </h2>
+        </div>
 
         {searchRes.items.length === 0 ? (
-          <div className="rounded-2xl border border-rule bg-surface p-8 text-center text-muted">
+          <div className="border border-rule bg-surface p-8 text-center text-sm text-muted">
             कोई मेल खाता समाचार नहीं मिला। कृपया अन्य देवनागरी या Hinglish शब्द आज़माएं।
           </div>
         ) : (

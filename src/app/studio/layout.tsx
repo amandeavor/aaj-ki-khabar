@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: "Sanity Studio | आज की खबर",
+  title: "CMS Studio | Taaza Samachar",
   referrer: "same-origin",
   robots: { index: false, follow: false },
 };
