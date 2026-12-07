@@ -60,20 +60,51 @@
     -webkit-tap-highlight-color: color-mix(in srgb, var(--color-accent) 12%, transparent);
   }
 
-  /* Instant, zero-freeze 60fps theme crossfade scoped to structural containers */
+  /* Suppress per-element transitions during ViewTransition snapshot capture */
+  html.vt-switching *,
+  html.vt-switching *::before,
+  html.vt-switching *::after {
+    transition: none !important;
+  }
+
+  /* Smooth GPU-promoted circular ripple reveal for Light <-> Dark switch */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-old(root) {
+    z-index: 1;
+  }
+
+  ::view-transition-new(root) {
+    z-index: 2;
+    will-change: clip-path;
+    transform: translateZ(0);
+    animation: theme-reveal 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes theme-reveal {
+    from {
+      clip-path: circle(0px at var(--theme-x, 90%) var(--theme-y, 40px));
+    }
+    to {
+      clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 90%) var(--theme-y, 40px));
+    }
+  }
+
+  /* Fallback crossfade for browsers without View Transitions API */
   html.theme-transitioning body,
   html.theme-transitioning header,
   html.theme-transitioning nav,
   html.theme-transitioning footer,
   html.theme-transitioning section,
-  html.theme-transitioning article,
-  html.theme-transitioning a,
-  html.theme-transitioning button,
-  html.theme-transitioning figure {
+  html.theme-transitioning article {
     transition:
-      background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
-      color 240ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   ::selection {

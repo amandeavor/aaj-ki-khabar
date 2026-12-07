@@ -81,7 +81,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen antialiased transition-colors duration-150">{children}</body>
+      <body className="min-h-screen antialiased">{children}</body>
     </html>
   );
 }
