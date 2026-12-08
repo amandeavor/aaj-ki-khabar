@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { stegaClean } from "next-sanity";
+import { ArticleReadTracker } from "@/components/analytics/ArticleReadTracker";
 import { ArticleBody } from "@/components/article/ArticleBody";
 import { ArticleShareBar } from "@/components/article/ArticleShareBar";
 import { PostArticleFooter } from "@/components/article/PostArticleFooter";
 import { ReadingProgressBar } from "@/components/article/ReadingProgressBar";
+import { ArticleJsonLd } from "@/components/seo/ArticleJsonLd";
 import { LatestNewsPanel } from "@/components/ui/LatestNewsPanel";
 import { NewsImage } from "@/components/ui/NewsImage";
 import {
   getAllArchiveSlugs,
   getArticleBySlug,
   getHomepageData,
+  getRedirectForPath,
+  getRedirectTargetByPreviousSlug,
   getRelatedArticles,
 } from "@/lib/cms/repository";
 import {
@@ -18,7 +23,9 @@ import {
   formatExactIST,
   toISTIsoString,
 } from "@/lib/hindi";
+import { isDraftPreviewActive } from "@/lib/sanity/client";
 import { siteBaseUrl } from "@/lib/sanity/env";
+import { getArticleCanonicalUrl } from "@/lib/urls";
 
 export const revalidate = 15;
 
@@ -27,9 +34,10 @@ interface ArticlePageProps {
 }
 
 function buildWhatsAppOgImageUrl(assetUrl: string): string {
-  const absolute = assetUrl.startsWith("http")
-    ? assetUrl
-    : `${siteBaseUrl}${assetUrl.startsWith("/") ? "" : "/"}${assetUrl}`;
+  const cleanUrl = stegaClean(assetUrl);
+  const absolute = cleanUrl.startsWith("http")
+    ? cleanUrl
+    : `${siteBaseUrl}${cleanUrl.startsWith("/") ? "" : "/"}${cleanUrl}`;
   try {
     const parsed = new URL(absolute);
     parsed.searchParams.set("w", "1200");
@@ -55,7 +63,10 @@ export async function generateMetadata({
   params,
 }: ArticlePageProps): Promise<Metadata> {
   const { category, slug } = await params;
-  const article = await getArticleBySlug(slug, category);
+  const [{ article }, inPreview] = await Promise.all([
+    getArticleBySlug(slug, category),
+    isDraftPreviewActive(),
+  ]);
 
   if (!article) {
     return {
@@ -64,45 +75,46 @@ export async function generateMetadata({
     };
   }
 
-  const canonical =
-    article.canonical_url ||
-    `${siteBaseUrl}/${article.category.slug_en}/${article.slug_en}`;
+  const canonical = getArticleCanonicalUrl(article, siteBaseUrl);
   const ogImageUrl = buildWhatsAppOgImageUrl(article.featured_image.asset_url);
 
   return {
-    title: article.seo_title || article.title_hi,
-    description: article.seo_description || article.summary_hi,
+    title: stegaClean(article.seo_title || article.title_hi),
+    description: stegaClean(article.seo_description || article.summary_hi),
     alternates: {
       canonical,
     },
-    robots: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-    },
+    robots: inPreview
+      ? { index: false, follow: false }
+      : {
+          index: true,
+          follow: true,
+          "max-image-preview": "large",
+        },
     openGraph: {
       type: "article",
       locale: "hi_IN",
       url: canonical,
       siteName: "ताज़ा समाचार",
-      title: article.seo_title || article.title_hi,
-      description: article.seo_description || article.summary_hi,
+      title: stegaClean(article.seo_title || article.title_hi),
+      description: stegaClean(article.seo_description || article.summary_hi),
       publishedTime: toISTIsoString(article.published_at),
       modifiedTime: toISTIsoString(article.updated_at),
-      authors: [`${siteBaseUrl}/author/${article.author.slug}`],
+      section: stegaClean(article.category.name_hi),
+      authors: [`${siteBaseUrl}/author/${stegaClean(article.author.slug)}`],
       images: [
         {
           url: ogImageUrl,
           width: 1200,
           height: 630,
-          alt: article.featured_image.alt_text_hi,
+          alt: stegaClean(article.featured_image.alt_text_hi),
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: article.seo_title || article.title_hi,
-      description: article.seo_description || article.summary_hi,
+      title: stegaClean(article.seo_title || article.title_hi),
+      description: stegaClean(article.seo_description || article.summary_hi),
       images: [ogImageUrl],
     },
   };
@@ -110,9 +122,26 @@ export async function generateMetadata({
 
 export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   const { category, slug } = await params;
-  const article = await getArticleBySlug(slug, category);
+  const { article, canonicalMismatchPath } = await getArticleBySlug(slug, category);
+
+  if (canonicalMismatchPath) {
+    permanentRedirect(canonicalMismatchPath);
+  }
 
   if (!article) {
+    const [redirectRule, prevSlugTarget] = await Promise.all([
+      getRedirectForPath(`/${category}/${slug}`),
+      getRedirectTargetByPreviousSlug(slug),
+    ]);
+    if (redirectRule?.to_path) {
+      if (redirectRule.permanent) {
+        permanentRedirect(redirectRule.to_path);
+      }
+      redirect(redirectRule.to_path);
+    }
+    if (prevSlugTarget) {
+      permanentRedirect(prevSlugTarget);
+    }
     notFound();
   }
 
@@ -121,82 +150,34 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
     getHomepageData(),
   ]);
 
+  const { siteSettings } = homepageData;
+  const layout = siteSettings.article_layout;
+  const isCentered = stegaClean(layout.style) === "centered" || !layout.show_latest_sidebar;
+
   const latestFive = homepageData.latestWire
     .filter((item) => item.id !== article.id)
     .slice(0, 5);
 
-  const canonicalUrl =
-    article.canonical_url ||
-    `${siteBaseUrl}/${article.category.slug_en}/${article.slug_en}`;
+  const canonicalUrl = getArticleCanonicalUrl(article, siteBaseUrl);
   const readingMinutes = estimateReadingTimeHi(article.body);
 
-  const featuredImageAbs = article.featured_image.asset_url.startsWith("http")
-    ? article.featured_image.asset_url
-    : `${siteBaseUrl}${article.featured_image.asset_url}`;
-
-  const newsArticleJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "NewsArticle",
-    mainEntityOfPage: {
-      "@type": "WebPage",
-      "@id": canonicalUrl,
-    },
-    headline: article.title_hi,
-    description: article.summary_hi,
-    image: [featuredImageAbs],
-    datePublished: toISTIsoString(article.published_at),
-    dateModified: toISTIsoString(article.updated_at),
-    inLanguage: "hi",
-    author: {
-      "@type": "Person",
-      name: article.author.name_hi,
-      jobTitle: article.author.designation_hi,
-      url: `${siteBaseUrl}/author/${article.author.slug}`,
-    },
-    publisher: {
-      "@type": "Organization",
-      name: homepageData.siteSettings.site_title_hi,
-      logo: {
-        "@type": "ImageObject",
-        url: `${siteBaseUrl}/assets/logo-512x512.svg`,
-      },
-    },
-  };
-
-  const breadcrumbItems = [
-    { name: "होम", item: siteBaseUrl },
-    {
-      name: article.category.name_hi,
-      item: `${siteBaseUrl}/category/${article.category.slug_en}`,
-    },
-    {
-      name: article.title_hi,
-      item: canonicalUrl,
-    },
-  ];
-
-  const breadcrumbJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: breadcrumbItems.map((entry, idx) => ({
-      "@type": "ListItem",
-      position: idx + 1,
-      name: entry.name,
-      item: entry.item,
-    })),
-  };
+  const hasPhoto =
+    article.featured_image.asset_url &&
+    stegaClean(article.featured_image.asset_url) !== "/images/news-placeholder.svg";
 
   return (
     <main className="mx-auto max-w-[1120px] space-y-6">
       <ReadingProgressBar />
-
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(newsArticleJsonLd) }}
+      <ArticleReadTracker
+        slug={stegaClean(article.slug_en)}
+        category={stegaClean(article.category.slug_en)}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+
+      <ArticleJsonLd
+        article={article}
+        canonicalUrl={canonicalUrl}
+        publisherName={siteSettings.site_title_hi}
+        publisherLogoUrl={siteSettings.site_logo_url}
       />
 
       {/* Breadcrumb Navigation */}
@@ -210,7 +191,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           <li aria-hidden="true">/</li>
           <li>
             <Link
-              href={`/category/${article.category.slug_en}`}
+              href={`/category/${stegaClean(article.category.slug_en)}`}
               className="hover:text-accent-dark hover:underline"
             >
               {article.category.name_hi}
@@ -219,21 +200,26 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
         </ol>
       </nav>
 
-      {/* Desktop 740px Reading Lane + 336px Sticky Right Sidebar */}
-      <div className="grid items-start justify-center gap-8 lg:grid-cols-[minmax(0,740px)_minmax(17rem,21rem)]">
+      <div
+        className={
+          isCentered
+            ? "mx-auto max-w-[780px]"
+            : "grid items-start justify-center gap-8 lg:grid-cols-[minmax(0,740px)_minmax(17rem,21rem)]"
+        }
+      >
         <article className="min-w-0 space-y-6 rounded-2xl border border-rule bg-surface p-5 shadow-[0_1px_4px_rgba(18,18,18,0.04)] dark:shadow-none sm:p-7 md:p-9">
           <header className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Link
-                  href={`/category/${article.category.slug_en}`}
+                  href={`/category/${stegaClean(article.category.slug_en)}`}
                   className="rounded-full border border-accent bg-accent px-3 py-0.5 meta-mono text-[10px] font-bold text-on-accent transition-opacity hover:opacity-90"
                 >
                   {article.category.name_hi}
                 </Link>
                 {article.region ? (
                   <Link
-                    href={`/state/${article.region.slug_en}`}
+                    href={`/state/${stegaClean(article.region.slug_en)}`}
                     className="rounded-full border border-rule bg-panel/60 px-3 py-0.5 meta-mono text-[10px] text-ink transition-colors hover:border-accent/55"
                   >
                     {article.region.name_hi}
@@ -260,7 +246,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
               <div className="flex items-center gap-2">
                 <span className="meta-mono text-[10px] text-muted">BY</span>
                 <Link
-                  href={`/author/${article.author.slug}`}
+                  href={`/author/${stegaClean(article.author.slug)}`}
                   className="font-bold text-ink underline decoration-rule-strong underline-offset-4 hover:text-accent-dark"
                 >
                   {article.author.name_hi}
@@ -286,33 +272,41 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
             </div>
           </header>
 
-          <figure className="overflow-hidden rounded-xl border border-rule bg-panel">
-            <div className="aspect-video w-full overflow-hidden bg-panel">
-              <NewsImage
-                src={article.featured_image.asset_url}
-                alt={article.featured_image.alt_text_hi}
-                width={1200}
-                height={675}
-                priority
-                sizes="(max-width: 920px) 100vw, 740px"
-              />
-            </div>
-            {article.featured_image.caption_hi || article.featured_image.credit ? (
-              <figcaption className="flex flex-wrap justify-between gap-x-3 border-t border-rule px-3.5 py-2.5 text-xs leading-relaxed text-muted">
-                <span>{article.featured_image.caption_hi}</span>
-                {article.featured_image.credit ? (
-                  <span className="meta-mono text-[10px] font-semibold text-ink">
-                    {article.featured_image.credit}
-                  </span>
-                ) : null}
-              </figcaption>
-            ) : null}
-          </figure>
+          {!(article.is_breaking_bulletin && !hasPhoto) ? (
+            <figure className="overflow-hidden rounded-xl border border-rule bg-panel">
+              <div className="aspect-video w-full overflow-hidden bg-panel">
+                <NewsImage
+                  src={article.featured_image.asset_url}
+                  alt={article.featured_image.alt_text_hi}
+                  width={1200}
+                  height={675}
+                  priority
+                  sizes="(max-width: 920px) 100vw, 740px"
+                />
+              </div>
+              {article.featured_image.caption_hi || article.featured_image.credit ? (
+                <figcaption className="flex flex-wrap justify-between gap-x-3 border-t border-rule px-3.5 py-2.5 text-xs leading-relaxed text-muted">
+                  <span>{article.featured_image.caption_hi}</span>
+                  {article.featured_image.credit ? (
+                    <span className="meta-mono text-[10px] font-semibold text-ink">
+                      {article.featured_image.credit}
+                    </span>
+                  ) : null}
+                </figcaption>
+              ) : null}
+            </figure>
+          ) : null}
 
-          <ArticleShareBar key={canonicalUrl} title={article.title_hi} url={canonicalUrl} />
+          {layout.show_share_bar ? (
+            <ArticleShareBar
+              key={canonicalUrl}
+              title={stegaClean(article.title_hi)}
+              url={canonicalUrl}
+            />
+          ) : null}
 
           <ArticleBody
-            highlights={article.highlights_hi}
+            highlights={layout.show_highlights ? article.highlights_hi : []}
             body={article.body}
           />
 
@@ -320,35 +314,39 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
             tags={article.tags}
             author={article.author}
             relatedArticles={relatedArticles}
+            showAuthorBio={layout.show_author_bio}
+            showRelated={layout.show_related}
           />
         </article>
 
-        <aside
-          aria-label="और ख़बरें"
-          className="space-y-6 lg:sticky lg:top-[148px] lg:self-start"
-        >
-          <LatestNewsPanel articles={latestFive} />
+        {!isCentered ? (
+          <aside
+            aria-label="और ख़बरें"
+            className="space-y-6 lg:sticky lg:top-[148px] lg:self-start"
+          >
+            <LatestNewsPanel articles={latestFive} />
 
-          {homepageData.siteSettings.whatsapp_url ? (
-            <section className="space-y-3 border border-rule-strong bg-charcoal p-5 text-[#F2EFE7]">
-              <p className="meta-mono text-[10px] text-accent-light" lang="en">
-                WHATSAPP UPDATES
-              </p>
-              <h2 className="text-lg font-extrabold leading-snug text-[#F2EFE7]">
-                WhatsApp पर ताज़ा ख़बरें पाएं
-              </h2>
-              <a
-                href={homepageData.siteSettings.whatsapp_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-10 w-full items-center justify-between border border-[#F2EFE7] bg-[#F2EFE7] px-4 text-xs font-bold text-[#111111] transition-colors hover:border-accent hover:bg-accent hover:text-[#FAF8F3]"
-              >
-                <span>चैनल से जुड़ें</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-            </section>
-          ) : null}
-        </aside>
+            {siteSettings.whatsapp_url ? (
+              <section className="space-y-3 border border-rule-strong bg-charcoal p-5 text-[#F2EFE7]">
+                <p className="meta-mono text-[10px] text-accent-light" lang="en">
+                  WHATSAPP UPDATES
+                </p>
+                <h2 className="text-lg font-extrabold leading-snug text-[#F2EFE7]">
+                  WhatsApp पर ताज़ा ख़बरें पाएं
+                </h2>
+                <a
+                  href={stegaClean(siteSettings.whatsapp_url)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-10 w-full items-center justify-between border border-[#F2EFE7] bg-[#F2EFE7] px-4 text-xs font-bold text-[#111111] transition-colors hover:border-accent hover:bg-accent hover:text-[#FAF8F3]"
+                >
+                  <span>चैनल से जुड़ें</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </section>
+            ) : null}
+          </aside>
+        ) : null}
       </div>
     </main>
   );

@@ -1,23 +1,37 @@
 import crypto from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { type NextRequest, NextResponse } from "next/server";
+import { parseBody } from "next-sanity/webhook";
 import { siteBaseUrl } from "@/lib/sanity/env";
+import { submitUrlsToIndexNow } from "@/lib/seo/indexnow";
 
-interface RevalidateWebhookPayload {
+interface SanityRevalidatePayload {
   _id?: string;
   _type?: string;
+  _rev?: string;
   slug?: string;
   slug_en?: { current?: string } | string;
+  section_slug?: string;
   category?: string;
+  previous_category?: string;
   region?: string;
   author?: string;
   tags?: string[];
-  type?: string;
+  operation?: "create" | "update" | "delete";
 }
 
-// Simple in-memory sliding-window rate limiter (per IP, 30 req / 60s)
+const EXPECTED_TYPES = new Set([
+  "article",
+  "siteSettings",
+  "breakingTicker",
+  "categoryOrRegion",
+  "author",
+  "page",
+  "redirect",
+]);
+
 const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX = 30;
+const RATE_LIMIT_MAX = 60;
 const requestLogByIp = new Map<string, number[]>();
 
 function isRateLimited(ip: string): boolean {
@@ -34,27 +48,12 @@ function isRateLimited(ip: string): boolean {
   return false;
 }
 
-function verifyHmacSha256(
-  rawBody: string,
-  signatureHeader: string | null,
-  secret: string
-): boolean {
-  if (!signatureHeader || !secret) return false;
-
-  const provided = signatureHeader.trim().replace(/^sha256=/i, "");
-  const expected = crypto
-    .createHmac("sha256", secret)
-    .update(rawBody, "utf8")
-    .digest("hex");
-
-  const providedBuf = Buffer.from(provided, "utf8");
-  const expectedBuf = Buffer.from(expected, "utf8");
-
-  if (providedBuf.length !== expectedBuf.length) {
-    return false;
-  }
-
-  return crypto.timingSafeEqual(providedBuf, expectedBuf);
+function constantTimeMatch(provided: string, expected: string): boolean {
+  if (!provided || !expected) return false;
+  const a = Buffer.from(provided, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 async function purgeCloudflareEdgeCache(
@@ -78,8 +77,8 @@ async function purgeCloudflareEdgeCache(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          files: urls,
-          tags: cacheTags,
+          files: urls.slice(0, 30),
+          tags: cacheTags.slice(0, 30),
         }),
         signal: AbortSignal.timeout(4000),
       }
@@ -120,108 +119,195 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const secret = process.env.REVALIDATE_SECRET?.trim() || "";
+  const secret =
+    process.env.SANITY_REVALIDATE_SECRET?.trim() ||
+    process.env.REVALIDATE_SECRET?.trim() ||
+    "";
+
   if (!secret) {
     return NextResponse.json(
-      { error: "REVALIDATE_SECRET is not configured" },
+      { error: "SANITY_REVALIDATE_SECRET is not configured" },
       { status: 500 }
     );
   }
 
-  const rawBody = await req.text();
-  const signature = req.headers.get("x-webhook-signature");
+  // Support either native Sanity webhook signature (parseBody) or direct shared header secret
+  const headerSecret = req.headers.get("x-revalidate-secret")?.trim() || "";
+  let body: SanityRevalidatePayload | null = null;
 
-  if (!verifyHmacSha256(rawBody, signature, secret)) {
-    return NextResponse.json(
-      { error: "Invalid HMAC-SHA256 webhook signature" },
-      { status: 401 }
-    );
-  }
-
-  let payload: RevalidateWebhookPayload = {};
-  if (rawBody.trim()) {
+  if (headerSecret && constantTimeMatch(headerSecret, secret)) {
     try {
-      payload = JSON.parse(rawBody) as RevalidateWebhookPayload;
+      body = (await req.json()) as SanityRevalidatePayload;
     } catch {
       return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
     }
+  } else {
+    const parsed = await parseBody<SanityRevalidatePayload>(req, secret, true);
+    if (!parsed.isValidSignature) {
+      return NextResponse.json(
+        { error: "Invalid Sanity webhook signature" },
+        { status: 401 }
+      );
+    }
+    body = parsed.body;
   }
 
-  const tagsToRevalidate = new Set<string>([
-    "homepage",
-    "siteSettings",
-    "news-sitemap",
-    "sitemap",
-    "article",
-    "category",
-    "region",
-    "author",
-  ]);
+  if (!body?._type) {
+    return NextResponse.json(
+      { error: "Missing _type in webhook payload" },
+      { status: 400 }
+    );
+  }
+
+  if (!EXPECTED_TYPES.has(body._type)) {
+    return NextResponse.json({
+      revalidated: false,
+      ignored: true,
+      reason: `Unhandled document type: ${body._type}`,
+    });
+  }
+
+  const tagsToRevalidate = new Set<string>();
+  const pathsToRevalidate = new Set<string>(["/"]);
+  const indexNowUrls: string[] = [];
 
   const resolvedSlug =
-    payload.slug ||
-    (typeof payload.slug_en === "string"
-      ? payload.slug_en
-      : payload.slug_en?.current);
+    body.slug ||
+    (typeof body.slug_en === "string"
+      ? body.slug_en
+      : body.slug_en?.current);
+  const resolvedSection = body.section_slug || body.category || "india";
 
-  if (resolvedSlug) {
-    tagsToRevalidate.add(`article:${resolvedSlug}`);
+  switch (body._type) {
+    case "article": {
+      tagsToRevalidate.add("article");
+      tagsToRevalidate.add("homepage");
+      tagsToRevalidate.add("news-sitemap");
+      tagsToRevalidate.add("sitemap");
+      pathsToRevalidate.add("/news-sitemap.xml");
+      pathsToRevalidate.add("/sitemap.xml");
+      pathsToRevalidate.add("/rss.xml");
+
+      if (resolvedSlug) {
+        const articlePath = `/${resolvedSection}/${resolvedSlug}`;
+        tagsToRevalidate.add(`article:${resolvedSlug}`);
+        pathsToRevalidate.add(articlePath);
+        if (body.operation !== "delete") {
+          indexNowUrls.push(`${siteBaseUrl}${articlePath}`, `${siteBaseUrl}/`);
+        }
+      }
+      if (body.category) {
+        tagsToRevalidate.add(`category:${body.category}`);
+        pathsToRevalidate.add(`/category/${body.category}`);
+        pathsToRevalidate.add(`/category/${body.category}/rss.xml`);
+      }
+      if (body.previous_category && body.previous_category !== body.category) {
+        tagsToRevalidate.add(`category:${body.previous_category}`);
+        pathsToRevalidate.add(`/category/${body.previous_category}`);
+        pathsToRevalidate.add(`/category/${body.previous_category}/rss.xml`);
+        if (resolvedSlug) {
+          pathsToRevalidate.add(`/${body.previous_category}/${resolvedSlug}`);
+        }
+      }
+      if (body.region) {
+        tagsToRevalidate.add(`region:${body.region}`);
+        pathsToRevalidate.add(`/state/${body.region}`);
+      }
+      if (body.author) {
+        tagsToRevalidate.add(`author:${body.author}`);
+        pathsToRevalidate.add(`/author/${body.author}`);
+      }
+      break;
+    }
+    case "breakingTicker": {
+      tagsToRevalidate.add("breakingTicker");
+      tagsToRevalidate.add("homepage");
+      pathsToRevalidate.add("/api/breaking");
+      break;
+    }
+    case "siteSettings": {
+      tagsToRevalidate.add("siteSettings");
+      tagsToRevalidate.add("homepage");
+      tagsToRevalidate.add("breakingTicker");
+      revalidatePath("/", "layout");
+      break;
+    }
+    case "page": {
+      tagsToRevalidate.add("page");
+      tagsToRevalidate.add("sitemap");
+      pathsToRevalidate.add("/sitemap.xml");
+      if (resolvedSlug) {
+        tagsToRevalidate.add(`page:${resolvedSlug}`);
+        pathsToRevalidate.add(`/${resolvedSlug}`);
+      }
+      break;
+    }
+    case "categoryOrRegion": {
+      tagsToRevalidate.add("category");
+      tagsToRevalidate.add("region");
+      tagsToRevalidate.add("homepage");
+      tagsToRevalidate.add("sitemap");
+      pathsToRevalidate.add("/rss.xml");
+      if (resolvedSlug) {
+        tagsToRevalidate.add(`category:${resolvedSlug}`);
+        tagsToRevalidate.add(`region:${resolvedSlug}`);
+        pathsToRevalidate.add(`/category/${resolvedSlug}`);
+        pathsToRevalidate.add(`/category/${resolvedSlug}/rss.xml`);
+        pathsToRevalidate.add(`/state/${resolvedSlug}`);
+      }
+      break;
+    }
+    case "author": {
+      tagsToRevalidate.add("author");
+      tagsToRevalidate.add("sitemap");
+      if (resolvedSlug) {
+        tagsToRevalidate.add(`author:${resolvedSlug}`);
+        pathsToRevalidate.add(`/author/${resolvedSlug}`);
+      }
+      break;
+    }
+    case "redirect": {
+      tagsToRevalidate.add("redirect");
+      break;
+    }
   }
-  if (payload.category) {
-    tagsToRevalidate.add(`category:${payload.category}`);
-  }
-  if (payload.region) {
-    tagsToRevalidate.add(`region:${payload.region}`);
-  }
-  if (payload.author) {
-    tagsToRevalidate.add(`author:${payload.author}`);
-  }
-  if (Array.isArray(payload.tags)) {
-    for (const tag of payload.tags) {
+
+  if (Array.isArray(body.tags)) {
+    for (const tag of body.tags) {
       if (typeof tag === "string" && tag.trim()) {
         tagsToRevalidate.add(tag.trim());
       }
     }
   }
 
-  const revalidatedTags: string[] = [];
-  for (const tag of tagsToRevalidate) {
+  const revalidatedTags = Array.from(tagsToRevalidate);
+  for (const tag of revalidatedTags) {
     revalidateTag(tag, "max");
-    revalidatedTags.push(tag);
   }
 
-  // Also revalidate concrete paths for immediate App Router freshness
-  revalidatePath("/");
-  revalidatePath("/news-sitemap.xml");
-  if (payload.category && payload.slug) {
-    revalidatePath(`/${payload.category}/${payload.slug}`);
-  }
-  if (payload.category) {
-    revalidatePath(`/category/${payload.category}`);
-  }
-  if (payload.region) {
-    revalidatePath(`/state/${payload.region}`);
+  const revalidatedPaths = Array.from(pathsToRevalidate);
+  for (const path of revalidatedPaths) {
+    revalidatePath(path);
   }
 
-  const urlsToPurge = [
-    `${siteBaseUrl}/`,
-    `${siteBaseUrl}/news-sitemap.xml`,
-    ...(payload.category && payload.slug
-      ? [`${siteBaseUrl}/${payload.category}/${payload.slug}`]
-      : []),
-    ...(payload.category ? [`${siteBaseUrl}/category/${payload.category}`] : []),
-    ...(payload.region ? [`${siteBaseUrl}/state/${payload.region}`] : []),
-  ];
+  const urlsToPurge = revalidatedPaths.map((p) => `${siteBaseUrl}${p}`);
+  const [cloudflareResult, indexNowResult] = await Promise.all([
+    purgeCloudflareEdgeCache(urlsToPurge, revalidatedTags),
+    indexNowUrls.length > 0
+      ? submitUrlsToIndexNow(indexNowUrls)
+      : Promise.resolve({ attempted: false, ok: true, submittedCount: 0 }),
+  ]);
 
-  const cloudflareResult = await purgeCloudflareEdgeCache(
-    urlsToPurge,
-    revalidatedTags
+  return NextResponse.json(
+    {
+      revalidated: true,
+      documentType: body._type,
+      tags: revalidatedTags,
+      paths: revalidatedPaths,
+      cloudflare: cloudflareResult,
+      indexnow: indexNowResult,
+      timestamp: new Date().toISOString(),
+    },
+    { status: cloudflareResult.ok ? 200 : 207 }
   );
-
-  return NextResponse.json({
-    revalidated: true,
-    tags: revalidatedTags,
-    cloudflare: cloudflareResult,
-    timestamp: new Date().toISOString(),
-  });
 }

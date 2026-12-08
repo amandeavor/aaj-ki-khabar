@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { StandardGridCard } from "@/components/ui/ArticleCard";
+import { stegaClean } from "next-sanity";
+import { CompactListCard, StandardGridCard } from "@/components/ui/ArticleCard";
 import type { PaginatedArticlesResult } from "@/types/cms";
 
 interface PaginatedArchiveViewProps {
@@ -9,6 +10,8 @@ interface PaginatedArchiveViewProps {
   basePath: string;
   results: PaginatedArticlesResult;
   breadcrumbLabel: string;
+  layoutStyle?: "grid" | "list";
+  showDescription?: boolean;
 }
 
 export function PaginatedArchiveView({
@@ -17,8 +20,11 @@ export function PaginatedArchiveView({
   basePath,
   results,
   breadcrumbLabel,
+  layoutStyle = "grid",
+  showDescription = true,
 }: PaginatedArchiveViewProps) {
   const { items, page, totalPages, total } = results;
+  const isList = stegaClean(layoutStyle) === "list";
 
   return (
     <main className="space-y-7">
@@ -49,7 +55,7 @@ export function PaginatedArchiveView({
           <span className="text-accent" aria-hidden="true">.</span>
         </h1>
 
-        {description ? (
+        {showDescription && description ? (
           <p className="max-w-3xl text-sm leading-[1.75] text-muted md:text-base">
             {description}
           </p>
@@ -60,6 +66,15 @@ export function PaginatedArchiveView({
         <div className="border border-rule bg-surface p-8 text-center text-sm text-muted">
           इस अनुभाग में अभी कोई प्रकाशित समाचार उपलब्ध नहीं है।
         </div>
+      ) : isList ? (
+        <section
+          aria-label="समाचार सूची"
+          className="divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-surface"
+        >
+          {items.map((article, idx) => (
+            <CompactListCard key={article.id} article={article} index={idx} />
+          ))}
+        </section>
       ) : (
         <section
           aria-label="समाचार सूची"

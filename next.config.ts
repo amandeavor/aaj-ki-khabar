@@ -17,6 +17,14 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async rewrites() {
+    return [
+      {
+        source: "/:key((?!robots)[a-zA-Z0-9-]{8,128})\\.txt",
+        destination: "/api/indexnow/key?key=:key",
+      },
+    ];
+  },
   async redirects() {
     return [
       {
@@ -46,15 +54,19 @@ const nextConfig: NextConfig = {
         value: "strict-origin-when-cross-origin",
       },
       {
+        key: "Permissions-Policy",
+        value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+      },
+      {
         key: "Content-Security-Policy",
         value: [
           "default-src 'self'",
-          "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.youtube.com https://platform.twitter.com https://www.instagram.com https://core.sanity-cdn.com https://*.sanity-cdn.com https://static.cloudflareinsights.com",
+          "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.youtube.com https://platform.twitter.com https://www.instagram.com https://core.sanity-cdn.com https://*.sanity-cdn.com https://static.cloudflareinsights.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://adservice.google.com https://*.adtrafficquality.google",
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
           "img-src 'self' data: blob: https:",
           "font-src 'self' data: https://fonts.gstatic.com https://*.sanity.io",
-          "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://platform.twitter.com https://www.instagram.com https://*.sanity.io",
-          "connect-src 'self' https://*.sanity.io wss://*.sanity.io https://sanity-cdn.com https://*.sanity-cdn.com https://cloudflareinsights.com",
+          "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://platform.twitter.com https://www.instagram.com https://*.sanity.io https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.adtrafficquality.google",
+          "connect-src 'self' https://*.sanity.io wss://*.sanity.io https://sanity-cdn.com https://*.sanity-cdn.com https://cloudflareinsights.com https://www.google-analytics.com https://*.google-analytics.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google",
         ].join("; "),
       },
     ];
@@ -65,11 +77,33 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
+        source: "/api/draft-mode/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-store, max-age=0",
+          },
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow",
+          },
+        ],
+      },
+      {
+        source: "/api/revalidate",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-store",
+          },
+        ],
+      },
+      {
         source: "/",
         headers: [
           {
             key: "Cache-Control",
-            value: "public, s-maxage=0, must-revalidate",
+            value: "public, s-maxage=15, stale-while-revalidate=45",
           },
         ],
       },
@@ -78,7 +112,7 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, s-maxage=0, must-revalidate",
+            value: "public, s-maxage=15, stale-while-revalidate=45",
           },
         ],
       },
@@ -87,17 +121,17 @@ const nextConfig: NextConfig = {
         headers: [
           {
             key: "Cache-Control",
-            value: "public, s-maxage=0, must-revalidate",
+            value: "public, s-maxage=15, stale-while-revalidate=45",
           },
         ],
       },
       {
         source:
-          "/:category((?!api|_next|studio|category|state|author|search|about|editorial-policy|corrections-policy|grievance-officer|privacy-policy|terms|contact|news-sitemap\\.xml|sitemap\\.xml|robots\\.txt|favicon\\.ico)[^/]+)/:slug",
+          "/:category((?!api|_next|studio|category|state|author|search|about|editorial-policy|corrections-policy|grievance-officer|privacy-policy|terms|disclaimer|contact|news-sitemap\\.xml|sitemap\\.xml|rss\\.xml|ads\\.txt|robots\\.txt|favicon\\.ico)[^/]+)/:slug",
         headers: [
           {
             key: "Cache-Control",
-            value: "public, s-maxage=0, must-revalidate",
+            value: "public, s-maxage=15, stale-while-revalidate=45",
           },
         ],
       },

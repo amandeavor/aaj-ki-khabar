@@ -1,13 +1,30 @@
 import type { Metadata } from "next";
+import { stegaClean } from "next-sanity";
+import { CmsPageView } from "@/components/layout/CmsPageView";
 import { CompliancePageShell } from "@/components/layout/CompliancePageShell";
+import { getCmsPageBySlug } from "@/lib/cms/repository";
 
-export const metadata: Metadata = {
+const FALLBACK_META: Metadata = {
   title: "संपादकीय एवं तथ्य-जांच नीति (Editorial & Fact-Check Policy)",
   description:
     "ताज़ा समाचार की संपादकीय प्रक्रिया, भूमिका-आधारित समीक्षा प्रणाली (RBAC) और तथ्य-जांच मानक।",
 };
 
-export default function EditorialPolicyPage() {
+export async function generateMetadata(): Promise<Metadata> {
+  const cmsPage = await getCmsPageBySlug("editorial-policy").catch(() => null);
+  if (!cmsPage) return FALLBACK_META;
+  return {
+    title: stegaClean(cmsPage.seo_title || cmsPage.title_hi),
+    description: stegaClean(cmsPage.seo_description || cmsPage.subtitle_hi),
+  };
+}
+
+export default async function EditorialPolicyPage() {
+  const cmsPage = await getCmsPageBySlug("editorial-policy");
+  if (cmsPage) {
+    return <CmsPageView page={cmsPage} />;
+  }
+
   return (
     <CompliancePageShell
       title="संपादकीय एवं तथ्य-जांच नीति"

@@ -3,54 +3,48 @@
 import { Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { stegaClean } from "next-sanity";
 import { useRef, useState } from "react";
-import type { CategoryOrRegion } from "@/types/cms";
+import type { NavMenuItem } from "@/types/cms";
 import { MastheadLogo } from "./MastheadLogo";
 import { ThemeToggle } from "./ThemeToggle";
 
-const DEFAULT_NAV_ITEMS = [
-  { label: "होम", href: "/" },
-  { label: "देश", href: "/category/india", section: "india" },
-  { label: "राज्य / शहर", href: "/state/uttarakhand" },
-  { label: "राजनीति", href: "/category/politics", section: "politics" },
-  { label: "खेल", href: "/category/sports", section: "sports" },
-  { label: "मनोरंजन", href: "/category/entertainment", section: "entertainment" },
-  { label: "बिज़नेस", href: "/category/business", section: "business" },
-  { label: "टेक", href: "/category/tech", section: "tech" },
+const FALLBACK_NAV_ITEMS: NavMenuItem[] = [
+  { key: "home", label_hi: "होम", target_type: "home", href: "/" },
+  { key: "india", label_hi: "देश", target_type: "category", href: "/category/india", section: "india" },
+  { key: "state", label_hi: "राज्य / शहर", target_type: "region", href: "/state/uttarakhand" },
+  { key: "politics", label_hi: "राजनीति", target_type: "category", href: "/category/politics", section: "politics" },
+  { key: "sports", label_hi: "खेल", target_type: "category", href: "/category/sports", section: "sports" },
+  { key: "entertainment", label_hi: "मनोरंजन", target_type: "category", href: "/category/entertainment", section: "entertainment" },
+  { key: "business", label_hi: "बिज़नेस", target_type: "category", href: "/category/business", section: "business" },
+  { key: "tech", label_hi: "टेक", target_type: "category", href: "/category/tech", section: "tech" },
 ];
 
 interface HeaderAndNavProps {
   siteTitleHi?: string;
   siteTaglineEn?: string;
-  navCategories?: CategoryOrRegion[];
+  siteLogoUrl?: string;
+  menuItems?: NavMenuItem[];
 }
 
 export function HeaderAndNav({
   siteTitleHi,
   siteTaglineEn,
-  navCategories = [],
+  siteLogoUrl,
+  menuItems = [],
 }: HeaderAndNavProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
 
-  const navItems: Array<{ label: string; href: string; section?: string }> =
-    navCategories.length > 0
-      ? [
-          { label: "होम", href: "/" },
-          ...navCategories.map((cat) => ({
-            label: cat.name_hi,
-            href: `/category/${cat.slug_en}`,
-            section: cat.slug_en,
-          })),
-          { label: "राज्य / शहर", href: "/state/uttarakhand" },
-        ]
-      : DEFAULT_NAV_ITEMS;
+  const navItems = menuItems.length > 0 ? menuItems : FALLBACK_NAV_ITEMS;
 
-  function isActive(item: { label: string; href: string; section?: string }) {
-    if (pathname === item.href) return true;
-    if (item.section) return pathname.startsWith(`/${item.section}/`);
-    return item.href.startsWith("/state/") && pathname.startsWith("/state/");
+  function isActive(item: NavMenuItem) {
+    const cleanHref = stegaClean(item.href);
+    const cleanSection = stegaClean(item.section);
+    if (pathname === cleanHref) return true;
+    if (cleanSection) return pathname.startsWith(`/${cleanSection}/`);
+    return cleanHref.startsWith("/state/") && pathname.startsWith("/state/");
   }
 
   return (
@@ -88,26 +82,46 @@ export function HeaderAndNav({
             className="absolute inset-x-0 top-full max-h-[65dvh] overflow-y-auto overscroll-contain border-b border-rule bg-surface md:hidden"
           >
             <ul className="site-shell grid grid-cols-2 gap-2 py-4 text-sm font-semibold">
-              {navItems.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={pathname === item.href ? "page" : undefined}
-                    onClick={() => setDrawerOpen(false)}
-                    className={`block rounded-xl border px-3.5 py-2.5 transition-colors ${
-                      isActive(item)
-                        ? "border-accent bg-accent text-on-accent"
-                        : "border-rule bg-panel/45 text-ink hover:border-accent/55"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
+              {navItems.map((item) => {
+                const cleanHref = stegaClean(item.href);
+                const isExternal = item.target_type === "external" && cleanHref.startsWith("http");
+                return (
+                  <li key={stegaClean(item.key) || cleanHref}>
+                    {isExternal ? (
+                      <a
+                        href={cleanHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setDrawerOpen(false)}
+                        className="block rounded-xl border border-rule bg-panel/45 px-3.5 py-2.5 text-ink transition-colors hover:border-accent/55"
+                      >
+                        {item.label_hi}
+                      </a>
+                    ) : (
+                      <Link
+                        href={cleanHref}
+                        aria-current={pathname === cleanHref ? "page" : undefined}
+                        onClick={() => setDrawerOpen(false)}
+                        className={`block rounded-xl border px-3.5 py-2.5 transition-colors ${
+                          isActive(item)
+                            ? "border-accent bg-accent text-on-accent"
+                            : "border-rule bg-panel/45 text-ink hover:border-accent/55"
+                        }`}
+                      >
+                        {item.label_hi}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </nav>
 
-          <MastheadLogo titleHi={siteTitleHi} taglineEn={siteTaglineEn} />
+          <MastheadLogo
+            titleHi={siteTitleHi}
+            taglineEn={siteTaglineEn}
+            logoUrl={siteLogoUrl}
+          />
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -150,20 +164,33 @@ export function HeaderAndNav({
         <div className="site-shell">
           <ul className="nav-scroll -mx-1 flex items-center gap-1 overflow-x-auto px-1 py-2 text-[15px] font-semibold whitespace-nowrap md:gap-1.5">
             {navItems.map((item) => {
-              const active = isActive(item);
+              const cleanHref = stegaClean(item.href);
+              const isExternal = item.target_type === "external" && cleanHref.startsWith("http");
+              const active = !isExternal && isActive(item);
               return (
-                <li key={item.href} className="shrink-0">
-                  <Link
-                    href={item.href}
-                    aria-current={pathname === item.href ? "page" : undefined}
-                    className={`inline-flex min-h-8 items-center rounded-full px-3.5 py-1 transition-colors duration-150 ${
-                      active
-                        ? "bg-accent font-bold text-on-accent"
-                        : "text-ink hover:bg-panel/80 hover:text-accent"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
+                <li key={stegaClean(item.key) || cleanHref} className="shrink-0">
+                  {isExternal ? (
+                    <a
+                      href={cleanHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-8 items-center rounded-full px-3.5 py-1 text-ink transition-colors duration-150 hover:bg-panel/80 hover:text-accent"
+                    >
+                      {item.label_hi}
+                    </a>
+                  ) : (
+                    <Link
+                      href={cleanHref}
+                      aria-current={pathname === cleanHref ? "page" : undefined}
+                      className={`inline-flex min-h-8 items-center rounded-full px-3.5 py-1 transition-colors duration-150 ${
+                        active
+                          ? "bg-accent font-bold text-on-accent"
+                          : "text-ink hover:bg-panel/80 hover:text-accent"
+                      }`}
+                    >
+                      {item.label_hi}
+                    </Link>
+                  )}
                 </li>
               );
             })}

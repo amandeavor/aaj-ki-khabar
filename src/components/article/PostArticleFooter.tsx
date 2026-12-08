@@ -8,12 +8,16 @@ interface PostArticleFooterProps {
   tags: TagItem[];
   author: Author;
   relatedArticles: Article[];
+  showAuthorBio?: boolean;
+  showRelated?: boolean;
 }
 
 export function PostArticleFooter({
   tags,
   author,
   relatedArticles,
+  showAuthorBio = true,
+  showRelated = true,
 }: PostArticleFooterProps) {
   return (
     <div className="space-y-8 border-t border-rule pt-6">
@@ -40,61 +44,63 @@ export function PostArticleFooter({
       ) : null}
 
       {/* Author Bio Box (E-E-A-T) */}
-      <section
-        aria-label="लेखक परिचय"
-        className="flex flex-col items-start gap-4 rounded-xl border border-rule bg-panel p-5 sm:flex-row sm:items-center"
-      >
-        <div className="size-16 shrink-0 overflow-hidden rounded-full border border-rule bg-surface">
-          <NewsImage
-            src={author.avatar_url}
-            alt={author.name_hi}
-            fallbackSrc="/images/author-placeholder.svg"
-            width={128}
-            height={128}
-            sizes="64px"
-            className="h-full w-full object-cover"
-          />
-        </div>
-        <div className="min-w-0 space-y-1.5">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <Link
-              href={`/author/${author.slug}`}
-              className="text-lg font-bold text-ink hover:text-accent hover:underline"
-            >
-              {author.name_hi}
-            </Link>
-            <span className="text-[13px] font-semibold text-muted">
-              · {author.designation_hi}
-            </span>
+      {showAuthorBio ? (
+        <section
+          aria-label="लेखक परिचय"
+          className="flex flex-col items-start gap-4 rounded-xl border border-rule bg-panel p-5 sm:flex-row sm:items-center"
+        >
+          <div className="size-16 shrink-0 overflow-hidden rounded-full border border-rule bg-surface">
+            <NewsImage
+              src={author.avatar_url}
+              alt={author.name_hi}
+              fallbackSrc="/images/author-placeholder.svg"
+              width={128}
+              height={128}
+              sizes="64px"
+              className="h-full w-full object-cover"
+            />
           </div>
-          {author.bio_hi ? (
-            <p className="text-sm leading-[1.75] text-muted">{author.bio_hi}</p>
-          ) : null}
-          <div className="flex flex-wrap items-center gap-4 pt-1">
-            <Link
-              href={`/author/${author.slug}`}
-              className="inline-flex items-center gap-1 text-[13px] font-bold text-accent underline-offset-4 hover:underline"
-            >
-              <span>लेखक के सभी समाचार</span>
-              <ArrowUpRight className="size-3.5" aria-hidden="true" />
-            </Link>
-            {author.social_links?.x ? (
-              <a
-                href={author.social_links.x}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-brand text-[12px] font-semibold text-muted hover:text-ink hover:underline"
+          <div className="min-w-0 space-y-1.5">
+            <div className="flex flex-wrap items-baseline gap-2">
+              <Link
+                href={`/author/${author.slug}`}
+                className="text-lg font-bold text-ink hover:text-accent hover:underline"
               >
-                <span>X Profile</span>
-                <ArrowUpRight className="size-3" aria-hidden="true" />
-              </a>
+                {author.name_hi}
+              </Link>
+              <span className="text-[13px] font-semibold text-muted">
+                · {author.designation_hi}
+              </span>
+            </div>
+            {author.bio_hi ? (
+              <p className="text-sm leading-[1.75] text-muted">{author.bio_hi}</p>
             ) : null}
+            <div className="flex flex-wrap items-center gap-4 pt-1">
+              <Link
+                href={`/author/${author.slug}`}
+                className="inline-flex items-center gap-1 text-[13px] font-bold text-accent underline-offset-4 hover:underline"
+              >
+                <span>लेखक के सभी समाचार</span>
+                <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              </Link>
+              {author.social_links?.x ? (
+                <a
+                  href={author.social_links.x}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-brand text-[12px] font-semibold text-muted hover:text-ink hover:underline"
+                >
+                  <span>X Profile</span>
+                  <ArrowUpRight className="size-3" aria-hidden="true" />
+                </a>
+              ) : null}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       {/* Related Stories Grid */}
-      {relatedArticles.length > 0 ? (
+      {showRelated && relatedArticles.length > 0 ? (
         <section aria-label="संबंधित ख़बरें" className="space-y-4">
           <div className="section-heading">
             <h2 className="section-title">

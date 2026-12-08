@@ -1,14 +1,32 @@
 import type { Metadata } from "next";
+import { stegaClean } from "next-sanity";
+import { CmsPageView } from "@/components/layout/CmsPageView";
 import { CompliancePageShell } from "@/components/layout/CompliancePageShell";
-import { getSiteSettings } from "@/lib/cms/repository";
+import { getCmsPageBySlug, getSiteSettings } from "@/lib/cms/repository";
 
-export const metadata: Metadata = {
+const FALLBACK_META: Metadata = {
   title: "नियम व शर्तें (Terms & Conditions)",
   description: "पोर्टल के उपयोग की शर्तें और कॉपीराइट नियम।",
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  const cmsPage = await getCmsPageBySlug("terms").catch(() => null);
+  if (!cmsPage) return FALLBACK_META;
+  return {
+    title: stegaClean(cmsPage.seo_title || cmsPage.title_hi),
+    description: stegaClean(cmsPage.seo_description || cmsPage.subtitle_hi),
+  };
+}
+
 export default async function TermsPage() {
-  const siteSettings = await getSiteSettings();
+  const [siteSettings, cmsPage] = await Promise.all([
+    getSiteSettings(),
+    getCmsPageBySlug("terms"),
+  ]);
+
+  if (cmsPage) {
+    return <CmsPageView page={cmsPage} />;
+  }
 
   return (
     <CompliancePageShell

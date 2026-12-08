@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { stegaClean } from "next-sanity";
 import { PaginatedArchiveView } from "@/components/ui/PaginatedArchiveView";
-import { getArticlesByCategory } from "@/lib/cms/repository";
+import { getArticlesByCategory, getSiteSettings } from "@/lib/cms/repository";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
 export const revalidate = 15;
@@ -29,9 +30,11 @@ export async function generateMetadata({
       ? `${siteBaseUrl}/category/${slug}?page=${page}`
       : `${siteBaseUrl}/category/${slug}`;
 
+  const heading = category.archive_title_hi?.trim() || `${category.name_hi} समाचार`;
+
   return {
-    title: `${category.name_hi} समाचार${page > 1 ? ` - पृष्ठ ${page}` : ""}`,
-    description: category.seo_description,
+    title: `${stegaClean(heading)}${page > 1 ? ` - पृष्ठ ${page}` : ""}`,
+    description: stegaClean(category.seo_description),
     alternates: { canonical },
   };
 }
@@ -44,18 +47,27 @@ export default async function CategoryPage({
   const sp = await searchParams;
   const page = Math.max(1, Number.parseInt(sp.page || "1", 10) || 1);
 
-  const { category, results } = await getArticlesByCategory(slug, page, 9);
+  const siteSettings = await getSiteSettings();
+  const { category, results } = await getArticlesByCategory(
+    slug,
+    page,
+    siteSettings.archive_layout.posts_per_page
+  );
   if (!category) {
     notFound();
   }
 
+  const heading = category.archive_title_hi?.trim() || `${category.name_hi} समाचार`;
+
   return (
     <PaginatedArchiveView
-      title={`${category.name_hi} समाचार`}
+      title={heading}
       description={category.seo_description}
-      basePath={`/category/${category.slug_en}`}
+      basePath={`/category/${stegaClean(category.slug_en)}`}
       results={results}
       breadcrumbLabel={category.name_hi}
+      layoutStyle={siteSettings.archive_layout.style}
+      showDescription={siteSettings.archive_layout.show_description}
     />
   );
 }

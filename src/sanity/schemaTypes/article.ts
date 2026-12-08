@@ -1,48 +1,31 @@
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { defineArrayMember, defineField, defineType } from "sanity";
-import { generateHinglishSlug } from "@/lib/hindi";
+import { extractPlainTextFromBlocks, generateHinglishSlug } from "@/lib/hindi";
+import type { ArticleBodyBlock } from "@/types/cms";
 import { AutoSlugInput } from "../components/AutoSlugInput";
 import {
   AuthorDropdownInput,
   CategoryDropdownInput,
   RegionDropdownInput,
 } from "../components/TaxonomyDropdownInput";
-import { ensureStarterTaxonomy } from "../lib/seedTaxonomy";
-import { validateHindiUnicode, validateOptionalAsciiSlug } from "./validation";
+import {
+  validateHindiUnicode,
+  validateOptionalAsciiSlug,
+  validateSafeExternalUrl,
+  validateSocialEmbed,
+} from "./validation";
 
 export const article = defineType({
   name: "article",
   title: "Post (News Article)",
   type: "document",
   icon: DocumentTextIcon,
-  initialValue: async (_params, context) => {
-    const client = context.getClient({ apiVersion: "2026-02-01" });
-    const seeded = await ensureStarterTaxonomy(client).catch(() => ({
-      categories: [],
-      authors: [],
-    }));
-    const categoryId = seeded.categories[0]?._id;
-    const authorId = seeded.authors[0]?._id;
-
-    const nowIso = new Date().toISOString();
-    return {
-      status: "published",
-      is_breaking: false,
-      is_opinion: false,
-      published_at: nowIso,
-      updated_at: nowIso,
-      ...(categoryId
-        ? { category_id: { _type: "reference", _ref: categoryId } }
-        : {}),
-      ...(authorId
-        ? { author_id: { _type: "reference", _ref: authorId } }
-        : {}),
-    };
-  },
-  groups: [
-    { name: "write", title: "Write Post", default: true },
-    { name: "advanced", title: "More Options" },
-  ],
+  initialValue: () => ({
+    status: "draft",
+    is_breaking: false,
+    is_breaking_bulletin: false,
+    is_opinion: false,
+  }),
   fieldsets: [
     {
       name: "classification",
@@ -50,13 +33,8 @@ export const article = defineType({
       options: { columns: 2 },
     },
     {
-      name: "highlights",
-      title: "Homepage Placement Flags (Optional)",
-      options: { collapsible: true, collapsed: true },
-    },
-    {
-      name: "seo",
-      title: "SEO Settings (Optional — defaults to Headline)",
+      name: "moreOptions",
+      title: "More Options (Summary, SEO, URL & Status)",
       options: { collapsible: true, collapsed: true },
     },
   ],
@@ -64,10 +42,8 @@ export const article = defineType({
     defineField({
       name: "title_hi",
       title: "Headline",
-      description:
-        "Enter the news headline. Clicking Publish below makes this post live on the website.",
+      description: "Enter the news headline. Drafts stay private until published.",
       type: "string",
-      group: "write",
       validation: (rule) =>
         rule
           .required()
@@ -78,10 +54,9 @@ export const article = defineType({
     }),
     defineField({
       name: "featured_image",
-      title: "Featured Image",
-      description: "Upload the main photo for this post.",
+      title: "Featured Photo",
+      description: "Upload the main photo for this post (optional for short bulletins).",
       type: "object",
-      group: "write",
       fieldsets: [
         {
           name: "imageDetails",
@@ -97,6 +72,25 @@ export const article = defineType({
           options: { hotspot: true },
         }),
         defineField({
+          name: "alt_text_hi",
+          title: "Photo Description (Alt Text)",
+          description: "Required when a photo is added.",
+          type: "string",
+          validation: (rule) =>
+            rule.custom((val, context) => {
+              const parent = context.parent as
+                | { image?: { asset?: unknown }; asset_url?: string }
+                | undefined;
+              const hasMedia = Boolean(
+                parent?.image?.asset || parent?.asset_url?.trim()
+              );
+              if (hasMedia && !val?.trim()) {
+                return "Please add a short photo description (alt text).";
+              }
+              return validateHindiUnicode(val);
+            }),
+        }),
+        defineField({
           name: "caption_hi",
           title: "Photo Caption",
           type: "string",
@@ -110,17 +104,11 @@ export const article = defineType({
           fieldset: "imageDetails",
         }),
         defineField({
-          name: "alt_text_hi",
-          title: "Alt Text (defaults to Headline if empty)",
-          type: "string",
-          fieldset: "imageDetails",
-          validation: (rule) => rule.custom(validateHindiUnicode),
-        }),
-        defineField({
           name: "asset_url",
           title: "External Image URL (only if not uploading above)",
           type: "url",
           fieldset: "imageDetails",
+          validation: (rule) => rule.custom(validateSafeExternalUrl),
         }),
       ],
     }),
@@ -128,9 +116,8 @@ export const article = defineType({
       name: "body",
       title: "Story Content",
       description:
-        "Write the full article here. Use the + button or toolbar to add photos, headings, quotes, or YouTube videos.",
+        "Write the article here. Use + or the toolbar to add photos, headings, quotes, links, or YouTube/X/Instagram embeds.",
       type: "array",
-      group: "write",
       of: [
         defineArrayMember({
           type: "block",
@@ -149,9 +136,15 @@ export const article = defineType({
               defineArrayMember({
                 name: "link",
                 type: "object",
-                title: "External Link",
+                title: "Link",
                 fields: [
-                  defineField({ name: "href", type: "url", title: "URL" }),
+                  defineField({
+                    name: "href",
+                    type: "string",
+                    title: "URL",
+                    validation: (rule) =>
+                      rule.required().custom(validateSafeExternalUrl),
+                  }),
                 ],
               }),
               defineArrayMember({
@@ -164,6 +157,10 @@ export const article = defineType({
                     title: "Select Post",
                     type: "reference",
                     to: [{ type: "article" }],
+                    options: {
+                      filter: 'coalesce(status, "published") == "published"',
+                    },
+                    validation: (rule) => rule.required(),
                   }),
                 ],
               }),
@@ -175,9 +172,27 @@ export const article = defineType({
           title: "Photo",
           options: { hotspot: true },
           fields: [
-            defineField({ name: "caption_hi", type: "string", title: "Caption (Optional)" }),
-            defineField({ name: "credit", type: "string", title: "Credit (Optional)" }),
-            defineField({ name: "alt_text_hi", type: "string", title: "Alt Text (Optional)" }),
+            defineField({
+              name: "alt_text_hi",
+              type: "string",
+              title: "Photo Description (Alt Text)",
+              validation: (rule) =>
+                rule
+                  .required()
+                  .error("Add alt text for this inline photo.")
+                  .custom(validateHindiUnicode),
+            }),
+            defineField({
+              name: "caption_hi",
+              type: "string",
+              title: "Caption (Optional)",
+              validation: (rule) => rule.custom(validateHindiUnicode),
+            }),
+            defineField({
+              name: "credit",
+              type: "string",
+              title: "Credit (Optional)",
+            }),
           ],
         }),
         defineArrayMember({
@@ -198,31 +213,62 @@ export const article = defineType({
                 ],
               },
             }),
-            defineField({ name: "url", type: "url", title: "Video or Post URL" }),
-            defineField({ name: "title_hi", type: "string", title: "Title (Optional)" }),
+            defineField({
+              name: "url",
+              type: "url",
+              title: "Video or Post URL",
+              validation: (rule) =>
+                rule.custom((val, context) => {
+                  const parent = context.parent as { platform?: string } | undefined;
+                  return validateSocialEmbed(parent?.platform, val);
+                }),
+            }),
+            defineField({
+              name: "title_hi",
+              type: "string",
+              title: "Title (Optional)",
+              validation: (rule) => rule.custom(validateHindiUnicode),
+            }),
           ],
         }),
       ],
+      validation: (rule) =>
+        rule.custom((value, context) => {
+          const blocks = (value as ArticleBodyBlock[] | undefined) ?? [];
+          const doc = context.document as
+            | { is_breaking_bulletin?: boolean }
+            | undefined;
+          const plain = extractPlainTextFromBlocks(blocks);
+          const minChars = doc?.is_breaking_bulletin ? 10 : 20;
+          if (plain.length < minChars) {
+            return doc?.is_breaking_bulletin
+              ? "Breaking bulletin requires at least 10 characters of text."
+              : "Story content is too short. Write at least one meaningful paragraph before publishing.";
+          }
+          const legacyCheck = validateHindiUnicode(plain);
+          if (legacyCheck !== true) return legacyCheck;
+          return true;
+        }),
     }),
     defineField({
       name: "category_id",
       title: "Category",
-      description: "Choose where this post appears (defaults to India/General).",
+      description: "Choose the primary section for this story.",
       type: "reference",
-      group: "write",
       fieldset: "classification",
       to: [{ type: "categoryOrRegion" }],
       components: { input: CategoryDropdownInput },
       options: {
         filter: 'kind == "category" && !defined(parent_id)',
       },
+      validation: (rule) =>
+        rule.required().error("Please select a category before publishing."),
     }),
     defineField({
       name: "region_id",
       title: "State / City (Optional)",
-      description: "Select a state if this is regional news.",
+      description: "Only needed for regional news.",
       type: "reference",
-      group: "write",
       fieldset: "classification",
       to: [{ type: "categoryOrRegion" }],
       components: { input: RegionDropdownInput },
@@ -231,12 +277,24 @@ export const article = defineType({
       },
     }),
     defineField({
+      name: "author_id",
+      title: "Author / Desk",
+      description: "Defaults to Taaza Samachar Desk unless you pick another author.",
+      type: "reference",
+      components: { input: AuthorDropdownInput },
+      to: [{ type: "author" }],
+      validation: (rule) =>
+        rule.required().error("Please select an author or the newsroom desk."),
+    }),
+
+    // --- MORE OPTIONS (COLLAPSED BY DEFAULT) ---
+    defineField({
       name: "summary_hi",
       title: "Short Summary (Optional)",
-      description: "2-3 line summary shown on cards. Auto-generated from the story if left blank.",
+      description: "2-3 line summary shown on cards. Auto-generated from the story if blank.",
       type: "text",
       rows: 2,
-      group: "write",
+      fieldset: "moreOptions",
       validation: (rule) =>
         rule
           .max(200)
@@ -244,60 +302,10 @@ export const article = defineType({
           .custom(validateHindiUnicode),
     }),
     defineField({
-      name: "is_breaking",
-      title: "Show as Breaking News",
-      type: "boolean",
-      group: "write",
-      fieldset: "highlights",
-      initialValue: false,
-    }),
-    defineField({
-      name: "is_opinion",
-      title: "Show in Opinion / Analysis Section",
-      type: "boolean",
-      group: "write",
-      fieldset: "highlights",
-      initialValue: false,
-    }),
-    defineField({
-      name: "trending_rank",
-      title: "Trending Rank (1–4, Optional)",
-      type: "number",
-      group: "write",
-      fieldset: "highlights",
-      validation: (rule) => rule.integer().min(1).max(10),
-    }),
-    defineField({
-      name: "slug_en",
-      title: "Permalink / URL Slug (Auto-generated)",
-      description: "Automatically created from your headline. Usually no need to change.",
-      type: "slug",
-      group: "advanced",
-      components: { input: AutoSlugInput },
-      options: {
-        source: "title_hi",
-        slugify: (input: string) => generateHinglishSlug(input),
-      },
-      readOnly: ({ document }) =>
-        document?.status === "published" &&
-        Boolean((document?.slug_en as { current?: string } | undefined)?.current),
-      validation: (rule) => rule.custom(validateOptionalAsciiSlug),
-    }),
-    defineField({
-      name: "author_id",
-      title: "Author (Optional)",
-      description: "Defaults to Taaza Samachar Desk.",
-      type: "reference",
-      group: "advanced",
-      components: { input: AuthorDropdownInput },
-      to: [{ type: "author" }],
-    }),
-    defineField({
       name: "highlights_hi",
       title: "Key Bullet Highlights (Optional)",
-      description: "Optional key bullet points shown at the top of the story.",
       type: "array",
-      group: "advanced",
+      fieldset: "moreOptions",
       of: [
         defineArrayMember({
           type: "string",
@@ -307,42 +315,96 @@ export const article = defineType({
       validation: (rule) => rule.max(4),
     }),
     defineField({
-      name: "status",
-      title: "Visibility Status",
-      description:
-        "Keep as Published so clicking the Publish button makes this post live immediately. Choose Archived to hide a published post without deleting it.",
+      name: "is_opinion",
+      title: "Show in Opinion & Analysis Section",
+      type: "boolean",
+      fieldset: "moreOptions",
+      initialValue: false,
+    }),
+    defineField({
+      name: "is_breaking_bulletin",
+      title: "Short Breaking Bulletin (Allows shorter text without photo)",
+      type: "boolean",
+      fieldset: "moreOptions",
+      initialValue: false,
+    }),
+    defineField({
+      name: "slug_en",
+      title: "Permalink / URL Slug (Auto-generated on publish)",
+      description: "Created automatically from Headline on first publish. Locked once live.",
+      type: "slug",
+      fieldset: "moreOptions",
+      components: { input: AutoSlugInput },
+      options: {
+        source: "title_hi",
+        slugify: (input: string) => generateHinglishSlug(input),
+        isUnique: async (slug, context) => {
+          const { document, getClient } = context;
+          if (!document || !slug) return true;
+          const client = getClient({ apiVersion: "2026-02-01" });
+          const cleanId = document._id.replace(/^drafts\./, "");
+          const count = await client.fetch<number>(
+            `count(*[_type == "article" && slug_en.current == $slug && !(_id in [$draftId, $pubId])])`,
+            { slug, draftId: `drafts.${cleanId}`, pubId: cleanId }
+          );
+          return count === 0;
+        },
+      },
+      readOnly: ({ document }) =>
+        Boolean(document?.published_at) &&
+        Boolean((document?.slug_en as { current?: string } | undefined)?.current),
+      validation: (rule) => rule.custom(validateOptionalAsciiSlug),
+    }),
+    defineField({
+      name: "section_slug",
+      title: "URL Section Segment (Auto-locked on first publish)",
       type: "string",
-      group: "advanced",
-      initialValue: "published",
+      fieldset: "moreOptions",
+      readOnly: ({ document }) => Boolean(document?.published_at),
+    }),
+    defineField({
+      name: "previous_slugs",
+      title: "Previous Slugs (Auto-tracked for 301 Redirects)",
+      type: "array",
+      fieldset: "moreOptions",
+      of: [defineArrayMember({ type: "string" })],
+      readOnly: true,
+    }),
+    defineField({
+      name: "status",
+      title: "Workflow Status",
+      type: "string",
+      fieldset: "moreOptions",
+      initialValue: "draft",
       options: {
         list: [
+          { title: "Draft (Private working copy)", value: "draft" },
+          { title: "Ready for Review", value: "in_review" },
+          { title: "Scheduled (Private until Publish Time)", value: "scheduled" },
           { title: "Published (Live on website)", value: "published" },
-          { title: "Archived (Hidden from website)", value: "archived" },
+          { title: "Archived (Withdrawn, recoverable)", value: "archived" },
         ],
         layout: "radio",
       },
     }),
     defineField({
       name: "published_at",
-      title: "Publish Date & Time",
-      description: "Automatically filled with today's date and time.",
+      title: "First Publication Date & Time (UTC)",
       type: "datetime",
-      group: "advanced",
-      initialValue: () => new Date().toISOString(),
+      fieldset: "moreOptions",
     }),
     defineField({
       name: "updated_at",
-      title: "Last Updated Date & Time",
+      title: "Last Modified Date & Time (UTC)",
       type: "datetime",
-      group: "advanced",
-      initialValue: () => new Date().toISOString(),
+      fieldset: "moreOptions",
+      readOnly: true,
     }),
     defineField({
       name: "seo_title",
       title: "SEO Title (max 60 chars)",
       type: "string",
-      group: "advanced",
-      fieldset: "seo",
+      fieldset: "moreOptions",
       validation: (rule) => rule.max(60).custom(validateHindiUnicode),
     }),
     defineField({
@@ -350,11 +412,25 @@ export const article = defineType({
       title: "SEO Description (max 160 chars)",
       type: "text",
       rows: 2,
-      group: "advanced",
-      fieldset: "seo",
+      fieldset: "moreOptions",
       validation: (rule) => rule.max(160).custom(validateHindiUnicode),
     }),
-    // Legacy fields preserved hidden & read-only so older drafts never show "Unknown field found"
+    defineField({
+      name: "trending_rank",
+      title: "Fallback Trending Rank (1–10, Optional)",
+      type: "number",
+      fieldset: "moreOptions",
+      validation: (rule) => rule.integer().min(1).max(10),
+    }),
+
+    // Legacy fields preserved hidden & read-only so existing documents never show warnings
+    defineField({
+      name: "is_breaking",
+      title: "Legacy Breaking Flag",
+      type: "boolean",
+      hidden: true,
+      readOnly: true,
+    }),
     defineField({
       name: "is_live_blog",
       title: "Legacy Live Blog Flag",
@@ -392,14 +468,23 @@ export const article = defineType({
       status: "status",
       category: "category_id.name_hi",
       media: "featured_image.image",
-      breaking: "is_breaking",
+      publishedAt: "published_at",
     },
-    prepare({ title, status, category, media, breaking }) {
-      const badge =
-        status === "draft" ? "Draft" : status === "archived" ? "Archived" : "Published";
+    prepare({ title, status, category, media, publishedAt }) {
+      const badgeMap: Record<string, string> = {
+        draft: "Draft",
+        in_review: "Ready for Review",
+        scheduled: "Scheduled",
+        published: "Published",
+        archived: "Archived",
+      };
+      const badge = badgeMap[status || "draft"] || "Draft";
+      const dateStr = publishedAt
+        ? ` • ${new Date(publishedAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}`
+        : "";
       return {
-        title: title || "Untitled Post",
-        subtitle: `${category ?? "General"} • ${badge}${breaking ? " • Breaking" : ""}`,
+        title: title || "Untitled Draft",
+        subtitle: `${category ?? "No Category"} • ${badge}${dateStr}`,
         media,
       };
     },

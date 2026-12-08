@@ -1,6 +1,8 @@
 import { PortableText, type PortableTextComponents } from "@portabletext/react";
 import Link from "next/link";
+import { stegaClean } from "next-sanity";
 import { NewsImage } from "@/components/ui/NewsImage";
+import { isValidHttpOrRelativeUrl } from "@/lib/urls";
 import type {
   ArticleBodyBlock,
   InlineImageBlock,
@@ -50,11 +52,14 @@ const portableTextComponents: PortableTextComponents = {
   },
   marks: {
     link: ({ children, value }) => {
-      const href = typeof value?.href === "string" ? value.href : "#";
-      const isExternal = !href.startsWith("/");
+      const rawHref = typeof value?.href === "string" ? stegaClean(value.href) : "";
+      if (!isValidHttpOrRelativeUrl(rawHref)) {
+        return <span>{children}</span>;
+      }
+      const isExternal = !rawHref.startsWith("/");
       return (
         <a
-          href={href}
+          href={rawHref}
           target={isExternal ? "_blank" : undefined}
           rel={isExternal ? "noopener noreferrer" : undefined}
           className="font-semibold text-accent-dark underline underline-offset-4 hover:text-ink"
@@ -64,12 +69,15 @@ const portableTextComponents: PortableTextComponents = {
       );
     },
     internalLink: ({ children, value }) => {
-      const categorySlug = value?.categorySlug || "india";
+      if (value?.available === false) {
+        return <span>{children}</span>;
+      }
+      const sectionSlug = value?.sectionSlug || value?.categorySlug || "india";
       const slug = value?.slug || "";
       if (!slug) return <>{children}</>;
       return (
         <Link
-          href={`/${categorySlug}/${slug}`}
+          href={`/${sectionSlug}/${slug}`}
           className="font-semibold text-accent-dark underline underline-offset-4 hover:text-ink"
         >
           {children}

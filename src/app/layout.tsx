@@ -5,6 +5,10 @@ import {
   Mukta,
   Noto_Serif_Devanagari,
 } from "next/font/google";
+import { stegaClean } from "next-sanity";
+import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
+import { getSiteSettings } from "@/lib/cms/repository";
+import { isDraftPreviewActive } from "@/lib/sanity/client";
 import { siteBaseUrl } from "@/lib/sanity/env";
 import "./globals.css";
 
@@ -37,30 +41,56 @@ const instrumentSerif = Instrument_Serif({
   variable: "--font-serif-italic",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteBaseUrl),
-  title: {
-    default: "ताज़ा समाचार (Taaza Samachar) — ताज़ा हिंदी समाचार, देश, राज्य और विश्लेषण",
-    template: "%s | ताज़ा समाचार",
-  },
-  description:
-    "ताज़ा समाचार (tazasamacharlive.com) — भारत, उत्तराखंड, उत्तर प्रदेश, दिल्ली, बिहार, राजनीति, खेल, बिज़नेस और टेक की ताज़ा और तथ्यपरक हिंदी खबरें।",
-  icons: { icon: "/assets/logo-512x512.svg" },
-  robots: {
-    index: true,
-    follow: true,
-    "max-image-preview": "large",
-  },
-  openGraph: {
-    type: "website",
-    locale: "hi_IN",
-    siteName: "ताज़ा समाचार",
-    url: siteBaseUrl,
-  },
-  alternates: {
-    canonical: siteBaseUrl,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const [settings, inPreview] = await Promise.all([
+    getSiteSettings().catch(() => null),
+    isDraftPreviewActive(),
+  ]);
+
+  const siteName = stegaClean(settings?.site_title_hi) || "ताज़ा समाचार";
+  const tagline = stegaClean(settings?.site_tagline_en) || "Taaza Samachar";
+  const defaultTitle =
+    stegaClean(settings?.default_seo_title) ||
+    `${siteName} (${tagline}) — ताज़ा हिंदी समाचार, देश, राज्य और विश्लेषण`;
+  const defaultDescription =
+    stegaClean(settings?.default_seo_description) ||
+    "ताज़ा समाचार (tazasamacharlive.com) — भारत, उत्तराखंड, उत्तर प्रदेश, दिल्ली, बिहार, राजनीति, खेल, बिज़नेस और टेक की ताज़ा और तथ्यपरक हिंदी खबरें।";
+  const ogImage = stegaClean(settings?.default_og_image_url);
+
+  return {
+    metadataBase: new URL(siteBaseUrl),
+    title: {
+      default: defaultTitle,
+      template: `%s | ${siteName}`,
+    },
+    description: defaultDescription,
+    icons: { icon: "/assets/logo-512x512.svg" },
+    robots: inPreview
+      ? { index: false, follow: false }
+      : {
+          index: true,
+          follow: true,
+          "max-image-preview": "large",
+        },
+    openGraph: {
+      type: "website",
+      locale: "hi_IN",
+      siteName,
+      url: siteBaseUrl,
+      ...(ogImage
+        ? {
+            images: [{ url: ogImage, width: 1200, height: 630 }],
+          }
+        : {}),
+    },
+    alternates: {
+      canonical: siteBaseUrl,
+      types: {
+        "application/rss+xml": `${siteBaseUrl}/rss.xml`,
+      },
+    },
+  };
+}
 
 export default function RootLayout({
   children,
@@ -81,7 +111,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        {children}
+        <GoogleAnalytics />
+      </body>
     </html>
   );
 }

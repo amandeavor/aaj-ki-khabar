@@ -17,6 +17,13 @@ export const categoryOrRegion = defineType({
       validation: (rule) => rule.required().custom(validateHindiUnicode),
     }),
     defineField({
+      name: "archive_title_hi",
+      title: "Archive Page Title Override (Optional)",
+      description: "Optional heading shown on the category/state archive page (defaults to Display Name + समाचार).",
+      type: "string",
+      validation: (rule) => rule.custom(validateHindiUnicode),
+    }),
+    defineField({
       name: "kind",
       title: "Type",
       type: "string",
@@ -49,7 +56,7 @@ export const categoryOrRegion = defineType({
     }),
     defineField({
       name: "seo_description",
-      title: "Description (Optional)",
+      title: "Archive Description (Optional)",
       type: "text",
       rows: 2,
       validation: (rule) => rule.max(160).custom(validateHindiUnicode),

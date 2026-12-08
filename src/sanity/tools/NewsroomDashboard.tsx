@@ -1,13 +1,16 @@
 "use client";
 
 import { AddIcon } from "@sanity/icons/Add";
+import { ArchiveIcon } from "@sanity/icons/Archive";
 import { BoltIcon } from "@sanity/icons/Bolt";
 import { ControlsIcon } from "@sanity/icons/Controls";
+import { DocumentIcon } from "@sanity/icons/Document";
 import { DocumentsIcon } from "@sanity/icons/Documents";
 import { EditIcon } from "@sanity/icons/Edit";
+import { EyeOpenIcon } from "@sanity/icons/EyeOpen";
 import { LaunchIcon } from "@sanity/icons/Launch";
-import { PublishIcon } from "@sanity/icons/Publish";
 import { RefreshIcon } from "@sanity/icons/Refresh";
+import { RestoreIcon } from "@sanity/icons/Restore";
 import { TrashIcon } from "@sanity/icons/Trash";
 import {
   Badge,
@@ -21,246 +24,365 @@ import {
   Spinner,
   Stack,
   Text,
+  TextInput,
 } from "@sanity/ui";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useClient } from "sanity";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useClient, useCurrentUser } from "sanity";
 import { useRouter } from "sanity/router";
-import { seedRealDecemberNews } from "../lib/seedRealNews";
-import { ensureStarterTaxonomy } from "../lib/seedTaxonomy";
 
 interface DashboardArticle {
   _id: string;
   title_hi?: string;
   slug?: string;
+  section_slug?: string;
   categorySlug?: string;
   status?: string;
+  published_at?: string;
   _updatedAt: string;
   categoryName?: string;
   regionName?: string;
-  is_breaking?: boolean;
 }
 
-interface DashboardTicker {
+interface MergedArticleRow {
+  cleanId: string;
+  title_hi: string;
+  slug?: string;
+  sectionSlug: string;
+  categoryName?: string;
+  regionName?: string;
+  hasPublished: boolean;
+  hasDraft: boolean;
+  workflowState:
+    | "live"
+    | "live_with_edits"
+    | "draft"
+    | "in_review"
+    | "scheduled"
+    | "archived";
+  updatedAt: string;
+  publishedAt?: string;
+}
+
+interface ActiveTicker {
   _id: string;
   text_hi?: string;
+  linked_title?: string;
+  expires_at?: string;
+  status?: string;
   is_breaking?: boolean;
 }
 
-interface DashboardState {
-  loading: boolean;
-  publishedCount: number;
-  draftCount: number;
-  categoryCount: number;
-  regionCount: number;
-  authorCount: number;
-  articles: DashboardArticle[];
-  tickers: DashboardTicker[];
-  error: string | null;
-}
+type FilterTab = "all" | "draft" | "in_review" | "scheduled" | "live" | "archived";
 
-const INITIAL_STATE: DashboardState = {
-  loading: true,
-  publishedCount: 0,
-  draftCount: 0,
-  categoryCount: 0,
-  regionCount: 0,
-  authorCount: 0,
-  articles: [],
-  tickers: [],
-  error: null,
-};
-
-async function revalidateSite() {
-  try {
-    await fetch("/api/studio/revalidate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
-    });
-  } catch {
-    // Safe fallback
-  }
-}
+const DASHBOARD_OVERVIEW_QUERY = /* groq */ `{
+  "articles": *[_type == "article"] | order(_updatedAt desc)[0...100] {
+    _id,
+    title_hi,
+    "slug": slug_en.current,
+    section_slug,
+    "categorySlug": coalesce(category_id->slug_en.current, "india"),
+    status,
+    published_at,
+    _updatedAt,
+    "categoryName": category_id->name_hi,
+    "regionName": region_id->name_hi
+  },
+  "tickers": *[_type == "breakingTicker" && !(_id in path("drafts.**")) && (status == "active" || is_breaking == true) && (!defined(expires_at) || expires_at > now())] | order(_updatedAt desc)[0...1] {
+    _id,
+    text_hi,
+    "linked_title": linked_article_id->title_hi,
+    expires_at,
+    status,
+    is_breaking
+  },
+  "pageCount": count(*[_type == "page" && !(_id in path("drafts.**"))])
+}`;
 
 export function NewsroomDashboard() {
   const client = useClient({ apiVersion: "2026-02-01" });
+  const currentUser = useCurrentUser();
   const router = useRouter();
-  const [state, setState] = useState<DashboardState>(INITIAL_STATE);
-  const [seeding, setSeeding] = useState(false);
-  const [seedingNews, setSeedingNews] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [filterTab, setFilterTab] = useState<"all" | "published" | "draft">("all");
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const autoSeededRef = useRef(false);
-
-  const loadOverview = useCallback(async () => {
-    setState((prev) => ({ ...prev, loading: true, error: null }));
-    try {
-      const data = await client.fetch<{
-        publishedCount: number;
-        draftCount: number;
-        categoryCount: number;
-        regionCount: number;
-        authorCount: number;
-        articles: DashboardArticle[];
-        tickers: DashboardTicker[];
-      }>(/* groq */ `{
-        "publishedCount": count(*[_type == "article" && !(_id in path("drafts.**")) && status != "archived"]),
-        "draftCount": count(*[_type == "article" && (_id in path("drafts.**") || status == "archived")]),
-        "categoryCount": count(*[_type == "categoryOrRegion" && kind == "category" && !(_id in path("drafts.**"))]),
-        "regionCount": count(*[_type == "categoryOrRegion" && kind == "region" && !(_id in path("drafts.**"))]),
-        "authorCount": count(*[_type == "author" && !(_id in path("drafts.**"))]),
-        "articles": *[_type == "article"] | order(_updatedAt desc)[0...40] {
-          _id,
-          title_hi,
-          "slug": slug_en.current,
-          "categorySlug": coalesce(category_id->slug_en.current, "india"),
-          status,
-          _updatedAt,
-          is_breaking,
-          "categoryName": category_id->name_hi,
-          "regionName": region_id->name_hi
-        },
-        "tickers": *[_type == "breakingTicker"] | order(_updatedAt desc)[0...5] {
-          _id,
-          text_hi,
-          is_breaking
-        }
-      }`);
-
-      setState({
-        loading: false,
-        publishedCount: data?.publishedCount ?? 0,
-        draftCount: data?.draftCount ?? 0,
-        categoryCount: data?.categoryCount ?? 0,
-        regionCount: data?.regionCount ?? 0,
-        authorCount: data?.authorCount ?? 0,
-        articles: data?.articles ?? [],
-        tickers: data?.tickers ?? [],
-        error: null,
-      });
-    } catch (err) {
-      setState((prev) => ({
-        ...prev,
-        loading: false,
-        error:
-          err instanceof Error
-            ? err.message
-            : "Could not load dashboard. Please refresh the page.",
-      }));
-    }
-  }, [client]);
-
-  useEffect(() => {
-    void loadOverview();
-  }, [loadOverview]);
-
-  const handleSeedStarterData = useCallback(
-    async (isAuto = false) => {
-      setSeeding(true);
-      if (!isAuto) {
-        setStatusMessage(null);
-      }
-      try {
-        const result = await ensureStarterTaxonomy(client, { force: !isAuto });
-        if (result.error) {
-          setStatusMessage(`Setup error: ${result.error}`);
-        } else if (result.createdCount > 0) {
-          setStatusMessage(
-            `Ready! Added ${result.createdCount} starter categories, states, and default desk author.`
-          );
-        } else if (!isAuto) {
-          setStatusMessage("All starter categories, states, and authors already exist.");
-        }
-        await loadOverview();
-      } catch (err) {
-        setStatusMessage(
-          err instanceof Error
-            ? `Setup error: ${err.message}`
-            : "Setup failed. Please check your login permissions."
-        );
-      } finally {
-        setSeeding(false);
-      }
-    },
-    [client, loadOverview]
+  const isAdmin = Boolean(
+    currentUser?.roles?.some((role) => role.name === "administrator")
   );
 
-  async function handlePublishRealNews() {
-    setSeedingNews(true);
-    setStatusMessage(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = useState<{
+    tone: "positive" | "critical";
+    text: string;
+  } | null>(null);
+
+  const [rawArticles, setRawArticles] = useState<DashboardArticle[]>([]);
+  const [activeTicker, setActiveTicker] = useState<ActiveTicker | null>(null);
+  const [pageCount, setPageCount] = useState(0);
+  const [loadedAtMs, setLoadedAtMs] = useState(0);
+
+  const [filterTab, setFilterTab] = useState<FilterTab>("all");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const fetchAndApply = useCallback(async () => {
+    const data = await client.fetch<{
+      articles: DashboardArticle[];
+      tickers: ActiveTicker[];
+      pageCount: number;
+    }>(DASHBOARD_OVERVIEW_QUERY);
+
+    setRawArticles(data?.articles ?? []);
+    setActiveTicker(data?.tickers?.[0] ?? null);
+    setPageCount(data?.pageCount ?? 0);
+    setLoadedAtMs(Date.now());
+  }, [client]);
+
+  const loadOverview = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
-      const result = await seedRealDecemberNews(client);
-      await revalidateSite();
-      setStatusMessage(
-        `Done! Published ${result.totalStories} real December news stories across all categories & states.`
-      );
-      await loadOverview();
+      await fetchAndApply();
     } catch (err) {
-      setStatusMessage(
+      setError(
         err instanceof Error
-          ? `Could not publish starter news: ${err.message}`
-          : "Could not publish starter news."
+          ? err.message
+          : "Could not load dashboard. Please refresh the page."
       );
     } finally {
-      setSeedingNews(false);
+      setLoading(false);
     }
-  }
-
-  async function handleDeleteDocument(docId: string, label: string) {
-    const cleanId = docId.replace(/^drafts\./, "");
-    setDeletingId(docId);
-    setStatusMessage(null);
-    try {
-      await Promise.all([
-        client.delete(cleanId).catch(() => null),
-        client.delete(`drafts.${cleanId}`).catch(() => null),
-      ]);
-      await revalidateSite();
-      setConfirmDeleteId(null);
-      setStatusMessage(`Deleted "${label}".`);
-      await loadOverview();
-    } catch (err) {
-      setStatusMessage(
-        err instanceof Error ? `Delete failed: ${err.message}` : "Could not delete item."
-      );
-    } finally {
-      setDeletingId(null);
-    }
-  }
-
-  const needsSetup =
-    !state.loading &&
-    !state.error &&
-    (state.categoryCount === 0 || state.regionCount === 0 || state.authorCount === 0);
+  }, [fetchAndApply]);
 
   useEffect(() => {
-    if (needsSetup && !autoSeededRef.current && !seeding) {
-      autoSeededRef.current = true;
-      void handleSeedStarterData(true);
-    }
-  }, [handleSeedStarterData, needsSetup, seeding]);
+    let active = true;
+    void client
+      .fetch<{
+        articles: DashboardArticle[];
+        tickers: ActiveTicker[];
+        pageCount: number;
+      }>(DASHBOARD_OVERVIEW_QUERY)
+      .then((data) => {
+        if (!active) return;
+        setRawArticles(data?.articles ?? []);
+        setActiveTicker(data?.tickers?.[0] ?? null);
+        setPageCount(data?.pageCount ?? 0);
+        setLoadedAtMs(Date.now());
+        setLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Could not load dashboard. Please refresh the page."
+        );
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [client]);
 
-  // Deduplicate published + draft versions by clean ID so the list stays clean
-  const dedupedArticles = (() => {
-    const map = new Map<string, DashboardArticle>();
-    for (const item of state.articles) {
+  // Merge published + draft pair into a single row per post
+  const mergedRows = useMemo<MergedArticleRow[]>(() => {
+    const groups = new Map<
+      string,
+      { draft?: DashboardArticle; published?: DashboardArticle }
+    >();
+
+    for (const item of rawArticles) {
       const cleanId = item._id.replace(/^drafts\./, "");
-      const existing = map.get(cleanId);
-      if (!existing || item._id.startsWith("drafts.")) {
-        map.set(cleanId, item);
+      const entry = groups.get(cleanId) ?? {};
+      if (item._id.startsWith("drafts.")) {
+        entry.draft = item;
+      } else {
+        entry.published = item;
+      }
+      groups.set(cleanId, entry);
+    }
+
+    const rows: MergedArticleRow[] = [];
+
+    for (const [cleanId, { draft, published }] of groups.entries()) {
+      const primary = draft ?? published!;
+      const pubStatus = published?.status || "published";
+      const isLivePublished =
+        Boolean(published) &&
+        pubStatus === "published" &&
+        (!published?.published_at ||
+          new Date(published.published_at).getTime() <= loadedAtMs);
+
+      let workflowState: MergedArticleRow["workflowState"] = "draft";
+      if (primary.status === "archived" && !isLivePublished) {
+        workflowState = "archived";
+      } else if (isLivePublished && draft) {
+        workflowState = "live_with_edits";
+      } else if (isLivePublished) {
+        workflowState = "live";
+      } else if (primary.status === "in_review") {
+        workflowState = "in_review";
+      } else if (primary.status === "scheduled") {
+        workflowState = "scheduled";
+      } else {
+        workflowState = "draft";
+      }
+
+      rows.push({
+        cleanId,
+        title_hi: primary.title_hi || "Untitled Draft",
+        slug: published?.slug || draft?.slug,
+        sectionSlug:
+          published?.section_slug ||
+          draft?.section_slug ||
+          primary.categorySlug ||
+          "india",
+        categoryName: primary.categoryName,
+        regionName: primary.regionName,
+        hasPublished: Boolean(published),
+        hasDraft: Boolean(draft),
+        workflowState,
+        updatedAt: primary._updatedAt,
+        publishedAt: published?.published_at || draft?.published_at,
+      });
+    }
+
+    return rows.sort(
+      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    );
+  }, [loadedAtMs, rawArticles]);
+
+  const counts = useMemo(() => {
+    const summary = {
+      all: mergedRows.length,
+      draft: 0,
+      in_review: 0,
+      scheduled: 0,
+      live: 0,
+      archived: 0,
+    };
+    for (const r of mergedRows) {
+      if (r.workflowState === "live" || r.workflowState === "live_with_edits") {
+        summary.live += 1;
+      } else {
+        summary[r.workflowState] += 1;
       }
     }
-    return Array.from(map.values());
-  })();
+    return summary;
+  }, [mergedRows]);
 
-  const visibleArticles = dedupedArticles.filter((art) => {
-    const isDraft = art._id.startsWith("drafts.") || art.status === "archived";
-    if (filterTab === "published") return !isDraft;
-    if (filterTab === "draft") return isDraft;
-    return true;
-  });
+  const visibleRows = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    return mergedRows.filter((row) => {
+      if (filterTab === "live") {
+        if (row.workflowState !== "live" && row.workflowState !== "live_with_edits") {
+          return false;
+        }
+      } else if (filterTab !== "all" && row.workflowState !== filterTab) {
+        return false;
+      }
+
+      if (!q) return true;
+      return (
+        row.title_hi.toLowerCase().includes(q) ||
+        (row.slug?.toLowerCase().includes(q) ?? false) ||
+        (row.categoryName?.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [filterTab, mergedRows, searchTerm]);
+
+  async function handleArchive(row: MergedArticleRow) {
+    setBusyId(row.cleanId);
+    setStatusMessage(null);
+    try {
+      const existing = await client.getDocument(row.cleanId).catch(() => null);
+      const draftDoc = await client
+        .getDocument(`drafts.${row.cleanId}`)
+        .catch(() => null);
+      const base = (draftDoc ?? existing) as Record<string, unknown> | null;
+      if (!base) {
+        throw new Error("Could not find document to archive.");
+      }
+
+      const { _rev: _ignoredRev, ...rest } = base;
+      void _ignoredRev;
+      const archivedDraft = {
+        ...rest,
+        _id: `drafts.${row.cleanId}`,
+        _type: "article",
+        status: "archived",
+        updated_at: new Date().toISOString(),
+      };
+
+      const tx = client.transaction().createOrReplace(archivedDraft as never);
+      if (existing) {
+        tx.delete(row.cleanId);
+      }
+      await tx.commit();
+
+      setStatusMessage({
+        tone: "positive",
+        text: `Archived "${row.title_hi}". The public site updates automatically via webhook.`,
+      });
+      await loadOverview();
+    } catch (err) {
+      setStatusMessage({
+        tone: "critical",
+        text: err instanceof Error ? `Archive failed: ${err.message}` : "Archive failed.",
+      });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleRestore(row: MergedArticleRow) {
+    setBusyId(row.cleanId);
+    setStatusMessage(null);
+    try {
+      await client
+        .patch(`drafts.${row.cleanId}`)
+        .set({ status: "draft" })
+        .commit();
+      setStatusMessage({
+        tone: "positive",
+        text: `Restored "${row.title_hi}" to Drafts.`,
+      });
+      await loadOverview();
+    } catch (err) {
+      setStatusMessage({
+        tone: "critical",
+        text: err instanceof Error ? `Restore failed: ${err.message}` : "Restore failed.",
+      });
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handlePermanentDelete(row: MergedArticleRow) {
+    setBusyId(row.cleanId);
+    setStatusMessage(null);
+    try {
+      const tx = client.transaction();
+      if (row.hasPublished) tx.delete(row.cleanId);
+      if (row.hasDraft) tx.delete(`drafts.${row.cleanId}`);
+      await tx.commit();
+
+      setConfirmDeleteId(null);
+      setStatusMessage({
+        tone: "positive",
+        text: `Permanently deleted "${row.title_hi}".`,
+      });
+      await loadOverview();
+    } catch (err) {
+      setStatusMessage({
+        tone: "critical",
+        text:
+          err instanceof Error
+            ? `Permanent delete failed: ${err.message}`
+            : "Delete was rejected by Sanity permissions.",
+      });
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   return (
     <Box padding={[4, 5, 6]}>
@@ -275,11 +397,17 @@ export function NewsroomDashboard() {
             <Stack gap={2}>
               <Heading size={3}>Taaza Samachar — Newsroom</Heading>
               <Text muted size={2}>
-                Create, edit, publish, or delete news posts and customize the homepage layout.
+                Write and preview drafts, publish stories, manage the homepage, pages, menus, and breaking alerts.
               </Text>
             </Stack>
 
             <Flex gap={2} wrap="wrap">
+              <Button
+                mode="ghost"
+                icon={EyeOpenIcon}
+                text="Visual Preview"
+                onClick={() => router.navigateUrl({ path: "/studio/presentation" })}
+              />
               <Button
                 as="a"
                 href="/"
@@ -287,15 +415,7 @@ export function NewsroomDashboard() {
                 rel="noopener noreferrer"
                 mode="ghost"
                 iconRight={LaunchIcon}
-                text="View Website"
-              />
-              <Button
-                mode="ghost"
-                tone="positive"
-                icon={PublishIcon}
-                disabled={seedingNews}
-                text={seedingNews ? "Publishing News…" : "Load Real News (Dec 2026)"}
-                onClick={() => void handlePublishRealNews()}
+                text="Live Website"
               />
               <Button
                 tone="primary"
@@ -306,58 +426,30 @@ export function NewsroomDashboard() {
             </Flex>
           </Flex>
 
-          {needsSetup ? (
-            <Card tone="caution" padding={4} radius={2} border>
-              <Flex
-                align={["flex-start", "center"]}
-                direction={["column", "row"]}
-                justify="space-between"
-                gap={4}
-              >
-                <Stack gap={2}>
-                  <Text weight="semibold" size={2}>
-                    First-time setup: Add default Categories, States & Desk Author
-                  </Text>
-                  <Text muted size={1}>
-                    Click once to create standard news categories, Indian states, and a default desk author.
-                  </Text>
-                </Stack>
-                <Button
-                  tone="primary"
-                  disabled={seeding}
-                  text={seeding ? "Adding…" : "Add Starter Taxonomy"}
-                  onClick={() => void handleSeedStarterData(false)}
-                />
-              </Flex>
-            </Card>
-          ) : null}
-
           {statusMessage ? (
-            <Card tone="positive" padding={3} radius={2} border>
-              <Text size={1}>{statusMessage}</Text>
+            <Card tone={statusMessage.tone} padding={3} radius={2} border>
+              <Text size={1}>{statusMessage.text}</Text>
             </Card>
           ) : null}
 
-          {state.error ? (
+          {error ? (
             <Card tone="critical" padding={3} radius={2} border>
-              <Text size={1}>{state.error}</Text>
+              <Text size={1}>{error}</Text>
             </Card>
           ) : null}
 
-          <Grid gridTemplateColumns={[1, 1, 3]} gap={4}>
+          <Grid gridTemplateColumns={[1, 2, 4]} gap={4}>
             <Card padding={4} radius={2} border shadow={1}>
-              <Stack gap={4}>
-                <Stack gap={2}>
-                  <Heading size={1}>Write New Post</Heading>
-                  <Text muted size={1}>
-                    Add a headline, photo, and story, then click Publish to go live immediately.
-                  </Text>
-                </Stack>
+              <Stack gap={3}>
+                <Heading size={1}>Write &amp; Preview</Heading>
+                <Text muted size={1}>
+                  Start a new draft story. Drafts stay private until published.
+                </Text>
                 <Box>
                   <Button
                     tone="primary"
                     icon={AddIcon}
-                    text="Create Post"
+                    text="Write New Post"
                     onClick={() => router.navigateIntent("create", { type: "article" })}
                   />
                 </Box>
@@ -365,18 +457,16 @@ export function NewsroomDashboard() {
             </Card>
 
             <Card padding={4} radius={2} border shadow={1}>
-              <Stack gap={4}>
-                <Stack gap={2}>
-                  <Heading size={1}>Homepage Layout</Heading>
-                  <Text muted size={1}>
-                    Show or hide homepage sections, pin the lead story, or update contact details.
-                  </Text>
-                </Stack>
+              <Stack gap={3}>
+                <Heading size={1}>Homepage &amp; Menus</Heading>
+                <Text muted size={1}>
+                  Reorder sections, pin headlines, edit menus, logo &amp; SEO.
+                </Text>
                 <Box>
                   <Button
                     mode="ghost"
                     icon={ControlsIcon}
-                    text="Customize Layout"
+                    text="Edit Homepage"
                     onClick={() =>
                       router.navigateIntent("edit", {
                         id: "siteSettings",
@@ -388,217 +478,166 @@ export function NewsroomDashboard() {
               </Stack>
             </Card>
 
-            <Card padding={4} radius={2} border shadow={1}>
-              <Stack gap={4}>
-                <Stack gap={2}>
-                  <Heading size={1}>Breaking News Bar</Heading>
-                  <Text muted size={1}>
-                    Post an urgent headline ticker at the top of the website, or manage active tickers.
-                  </Text>
-                </Stack>
-                <Flex gap={2} wrap="wrap">
+            <Card
+              padding={4}
+              radius={2}
+              border
+              shadow={1}
+              tone={activeTicker ? "critical" : "default"}
+            >
+              <Stack gap={3}>
+                <Flex align="center" justify="space-between" gap={2}>
+                  <Heading size={1}>Breaking News</Heading>
+                  <Badge tone={activeTicker ? "critical" : "default"}>
+                    {activeTicker ? "LIVE" : "OFF"}
+                  </Badge>
+                </Flex>
+                <Text muted size={1} textOverflow="ellipsis">
+                  {activeTicker
+                    ? activeTicker.text_hi || activeTicker.linked_title || "Active alert"
+                    : "No active breaking alert right now."}
+                </Text>
+                <Box>
                   <Button
                     mode="ghost"
+                    tone={activeTicker ? "critical" : "default"}
                     icon={BoltIcon}
-                    text="New Ticker"
+                    text={activeTicker ? "Manage / End Alert" : "Post Alert"}
                     onClick={() =>
-                      router.navigateIntent("create", { type: "breakingTicker" })
+                      router.navigateUrl({ path: "/studio/breaking-news" })
                     }
                   />
+                </Box>
+              </Stack>
+            </Card>
+
+            <Card padding={4} radius={2} border shadow={1}>
+              <Stack gap={3}>
+                <Heading size={1}>Pages &amp; Policies</Heading>
+                <Text muted size={1}>
+                  Edit About, Contact, Grievance Officer, policies ({pageCount} CMS pages).
+                </Text>
+                <Box>
                   <Button
-                    mode="bleed"
-                    text="Manage Tickers"
+                    mode="ghost"
+                    icon={DocumentIcon}
+                    text="Manage Pages"
                     onClick={() =>
-                      router.navigateUrl({ path: "/studio/content/breaking-tickers" })
+                      router.navigateUrl({ path: "/studio/content/pages" })
                     }
                   />
-                </Flex>
+                </Box>
               </Stack>
             </Card>
           </Grid>
-
-          {state.tickers.length > 0 ? (
-            <Card radius={2} border>
-              <Box
-                padding={4}
-                style={{ borderBottom: "1px solid var(--card-border-color)" }}
-              >
-                <Flex align="center" justify="space-between" gap={3}>
-                  <Heading size={1}>Breaking News Bar Items</Heading>
-                  <Button
-                    mode="ghost"
-                    icon={AddIcon}
-                    text="Add Ticker"
-                    onClick={() =>
-                      router.navigateIntent("create", { type: "breakingTicker" })
-                    }
-                  />
-                </Flex>
-              </Box>
-              <Stack gap={0}>
-                {state.tickers.map((ticker, idx) => {
-                  const cleanId = ticker._id.replace(/^drafts\./, "");
-                  const isConfirming = confirmDeleteId === ticker._id;
-                  const isBusy = deletingId === ticker._id;
-                  const isLast = idx === state.tickers.length - 1;
-                  return (
-                    <Box
-                      key={ticker._id}
-                      paddingX={4}
-                      paddingY={3}
-                      style={
-                        isLast
-                          ? undefined
-                          : { borderBottom: "1px solid var(--card-border-color)" }
-                      }
-                    >
-                      <Flex align="center" justify="space-between" gap={3} wrap="wrap">
-                        <Flex align="center" gap={2} style={{ minWidth: 0, flex: 1 }}>
-                          <Badge tone={ticker.is_breaking ? "critical" : "default"}>
-                            {ticker.is_breaking ? "Active" : "Paused"}
-                          </Badge>
-                          <Text size={2} textOverflow="ellipsis">
-                            {ticker.text_hi || "Untitled Ticker"}
-                          </Text>
-                        </Flex>
-                        <Flex align="center" gap={2}>
-                          <Button
-                            mode="ghost"
-                            icon={EditIcon}
-                            text="Edit"
-                            onClick={() =>
-                              router.navigateIntent("edit", {
-                                id: cleanId,
-                                type: "breakingTicker",
-                              })
-                            }
-                          />
-                          {isConfirming ? (
-                            <>
-                              <Button
-                                tone="critical"
-                                disabled={isBusy}
-                                text={isBusy ? "Deleting…" : "Confirm"}
-                                onClick={() =>
-                                  void handleDeleteDocument(
-                                    ticker._id,
-                                    ticker.text_hi || "Ticker"
-                                  )
-                                }
-                              />
-                              <Button
-                                mode="ghost"
-                                text="Cancel"
-                                onClick={() => setConfirmDeleteId(null)}
-                              />
-                            </>
-                          ) : (
-                            <Button
-                              mode="ghost"
-                              tone="critical"
-                              icon={TrashIcon}
-                              text="Delete"
-                              onClick={() => setConfirmDeleteId(ticker._id)}
-                            />
-                          )}
-                        </Flex>
-                      </Flex>
-                    </Box>
-                  );
-                })}
-              </Stack>
-            </Card>
-          ) : null}
 
           <Card radius={2} border>
             <Box
               padding={4}
               style={{ borderBottom: "1px solid var(--card-border-color)" }}
             >
-              <Flex align="center" justify="space-between" gap={3} wrap="wrap">
-                <Flex align="center" gap={3} wrap="wrap">
-                  <Heading size={1}>Manage Posts</Heading>
-                  {!state.loading ? (
-                    <Flex gap={2}>
-                      <Button
-                        mode={filterTab === "all" ? "default" : "ghost"}
-                        fontSize={1}
-                        padding={2}
-                        text={`All (${dedupedArticles.length})`}
-                        onClick={() => setFilterTab("all")}
-                      />
-                      <Button
-                        mode={filterTab === "published" ? "default" : "ghost"}
-                        tone="positive"
-                        fontSize={1}
-                        padding={2}
-                        text={`Published (${state.publishedCount})`}
-                        onClick={() => setFilterTab("published")}
-                      />
-                      <Button
-                        mode={filterTab === "draft" ? "default" : "ghost"}
-                        tone="caution"
-                        fontSize={1}
-                        padding={2}
-                        text={`Drafts / Hidden (${state.draftCount})`}
-                        onClick={() => setFilterTab("draft")}
-                      />
-                    </Flex>
-                  ) : null}
+              <Stack gap={3}>
+                <Flex align="center" justify="space-between" gap={3} wrap="wrap">
+                  <Flex align="center" gap={2} wrap="wrap">
+                    <Heading size={1}>Posts</Heading>
+                    {!loading ? (
+                      <Flex gap={2} wrap="wrap">
+                        {(
+                          [
+                            ["all", `All (${counts.all})`],
+                            ["draft", `Drafts (${counts.draft})`],
+                            ["in_review", `Review (${counts.in_review})`],
+                            ["scheduled", `Scheduled (${counts.scheduled})`],
+                            ["live", `Live (${counts.live})`],
+                            ["archived", `Archived (${counts.archived})`],
+                          ] as Array<[FilterTab, string]>
+                        ).map(([tab, label]) => (
+                          <Button
+                            key={tab}
+                            mode={filterTab === tab ? "default" : "ghost"}
+                            fontSize={1}
+                            padding={2}
+                            text={label}
+                            onClick={() => setFilterTab(tab)}
+                          />
+                        ))}
+                      </Flex>
+                    ) : null}
+                  </Flex>
+
+                  <Flex gap={2}>
+                    <Button
+                      mode="bleed"
+                      icon={RefreshIcon}
+                      title="Refresh"
+                      onClick={() => void loadOverview()}
+                    />
+                    <Button
+                      mode="ghost"
+                      icon={DocumentsIcon}
+                      text="Open Posts Folder"
+                      onClick={() =>
+                        router.navigateUrl({ path: "/studio/content/all-articles" })
+                      }
+                    />
+                  </Flex>
                 </Flex>
 
-                <Flex gap={2}>
-                  <Button
-                    mode="bleed"
-                    icon={RefreshIcon}
-                    title="Refresh"
-                    onClick={() => void loadOverview()}
+                <Box style={{ maxWidth: 420 }}>
+                  <TextInput
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.currentTarget.value)}
+                    placeholder="Search posts by headline, slug, or category…"
                   />
-                  <Button
-                    mode="ghost"
-                    icon={DocumentsIcon}
-                    text="All Posts Folder"
-                    onClick={() =>
-                      router.navigateUrl({ path: "/studio/content/all-articles" })
-                    }
-                  />
-                </Flex>
-              </Flex>
+                </Box>
+              </Stack>
             </Box>
 
-            {state.loading ? (
+            {loading ? (
               <Flex align="center" justify="center" padding={5} gap={3}>
                 <Spinner />
                 <Text muted size={1}>
                   Loading posts…
                 </Text>
               </Flex>
-            ) : visibleArticles.length === 0 ? (
+            ) : visibleRows.length === 0 ? (
               <Box padding={5}>
                 <Text muted size={2}>
-                  No posts match this filter yet. Click &ldquo;New Post&rdquo; or &ldquo;Load Real News (Dec 2026)&rdquo; above.
+                  No posts match this filter.
                 </Text>
               </Box>
             ) : (
               <Stack gap={0}>
-                {visibleArticles.map((art, idx) => {
-                  const isDraftDoc = art._id.startsWith("drafts.");
-                  const isArchived = art.status === "archived";
-                  const cleanId = art._id.replace(/^drafts\./, "");
-                  const isConfirming = confirmDeleteId === art._id;
-                  const isBusy = deletingId === art._id;
-                  const isLast = idx === visibleArticles.length - 1;
-                  const liveHref = art.slug
-                    ? `/${art.categorySlug || "india"}/${art.slug}`
+                {visibleRows.map((row, idx) => {
+                  const isBusy = busyId === row.cleanId;
+                  const isConfirming = confirmDeleteId === row.cleanId;
+                  const liveHref = row.slug
+                    ? `/${row.sectionSlug}/${row.slug}`
                     : null;
+
+                  const badgeMap: Record<
+                    MergedArticleRow["workflowState"],
+                    { label: string; tone: "positive" | "caution" | "primary" | "default" }
+                  > = {
+                    live: { label: "Live", tone: "positive" },
+                    live_with_edits: {
+                      label: "Live • Unsaved Draft Edits",
+                      tone: "primary",
+                    },
+                    draft: { label: "Draft", tone: "caution" },
+                    in_review: { label: "Ready for Review", tone: "primary" },
+                    scheduled: { label: "Scheduled", tone: "primary" },
+                    archived: { label: "Archived", tone: "default" },
+                  };
+                  const badge = badgeMap[row.workflowState];
 
                   return (
                     <Box
-                      key={art._id}
+                      key={row.cleanId}
                       paddingX={4}
                       paddingY={3}
                       style={
-                        isLast
+                        idx === visibleRows.length - 1
                           ? undefined
                           : { borderBottom: "1px solid var(--card-border-color)" }
                       }
@@ -611,36 +650,21 @@ export function NewsroomDashboard() {
                       >
                         <Stack gap={2} style={{ minWidth: 0, flex: 1 }}>
                           <Text weight="semibold" size={2} textOverflow="ellipsis">
-                            {art.title_hi || "Untitled Draft"}
+                            {row.title_hi}
                           </Text>
                           <Flex align="center" gap={2} wrap="wrap">
                             <Text muted size={1}>
-                              {art.categoryName ?? "General"}
-                              {art.regionName ? ` • ${art.regionName}` : ""}
+                              {row.categoryName ?? "Uncategorized"}
+                              {row.regionName ? ` • ${row.regionName}` : ""}
                             </Text>
-                            <Badge
-                              tone={
-                                isArchived
-                                  ? "default"
-                                  : isDraftDoc
-                                    ? "caution"
-                                    : "positive"
-                              }
-                            >
-                              {isArchived
-                                ? "Archived"
-                                : isDraftDoc
-                                  ? "Draft"
-                                  : "Published"}
-                            </Badge>
-                            {art.is_breaking ? (
-                              <Badge tone="critical">Breaking</Badge>
-                            ) : null}
+                            <Badge tone={badge.tone}>{badge.label}</Badge>
                           </Flex>
                         </Stack>
 
                         <Flex align="center" gap={2} wrap="wrap">
-                          {!isDraftDoc && !isArchived && liveHref ? (
+                          {(row.workflowState === "live" ||
+                            row.workflowState === "live_with_edits") &&
+                          liveHref ? (
                             <Button
                               as="a"
                               href={liveHref}
@@ -658,40 +682,60 @@ export function NewsroomDashboard() {
                             text="Edit"
                             onClick={() =>
                               router.navigateIntent("edit", {
-                                id: cleanId,
+                                id: row.cleanId,
                                 type: "article",
                               })
                             }
                           />
 
-                          {isConfirming ? (
-                            <>
-                              <Button
-                                tone="critical"
-                                disabled={isBusy}
-                                text={isBusy ? "Deleting…" : "Yes, Delete"}
-                                onClick={() =>
-                                  void handleDeleteDocument(
-                                    art._id,
-                                    art.title_hi || "Post"
-                                  )
-                                }
-                              />
-                              <Button
-                                mode="ghost"
-                                text="Cancel"
-                                onClick={() => setConfirmDeleteId(null)}
-                              />
-                            </>
-                          ) : (
+                          {(row.workflowState === "live" ||
+                            row.workflowState === "live_with_edits") ? (
                             <Button
                               mode="ghost"
-                              tone="critical"
-                              icon={TrashIcon}
-                              text="Delete"
-                              onClick={() => setConfirmDeleteId(art._id)}
+                              tone="caution"
+                              icon={ArchiveIcon}
+                              disabled={isBusy}
+                              text={isBusy ? "Archiving…" : "Archive"}
+                              onClick={() => void handleArchive(row)}
                             />
-                          )}
+                          ) : null}
+
+                          {row.workflowState === "archived" ? (
+                            <Button
+                              mode="ghost"
+                              tone="positive"
+                              icon={RestoreIcon}
+                              disabled={isBusy}
+                              text={isBusy ? "Restoring…" : "Restore"}
+                              onClick={() => void handleRestore(row)}
+                            />
+                          ) : null}
+
+                          {isAdmin ? (
+                            isConfirming ? (
+                              <>
+                                <Button
+                                  tone="critical"
+                                  disabled={isBusy}
+                                  text={isBusy ? "Deleting…" : "Confirm Delete"}
+                                  onClick={() => void handlePermanentDelete(row)}
+                                />
+                                <Button
+                                  mode="ghost"
+                                  text="Cancel"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                />
+                              </>
+                            ) : (
+                              <Button
+                                mode="ghost"
+                                tone="critical"
+                                icon={TrashIcon}
+                                text="Delete"
+                                onClick={() => setConfirmDeleteId(row.cleanId)}
+                              />
+                            )
+                          ) : null}
                         </Flex>
                       </Flex>
                     </Box>

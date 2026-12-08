@@ -1,18 +1,38 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { stegaClean } from "next-sanity";
+import { CmsPageView } from "@/components/layout/CmsPageView";
 import { CompliancePageShell } from "@/components/layout/CompliancePageShell";
-import { getAllAuthors, getSiteSettings } from "@/lib/cms/repository";
+import {
+  getAllAuthors,
+  getCmsPageBySlug,
+  getSiteSettings,
+} from "@/lib/cms/repository";
 
-export const metadata: Metadata = {
+const FALLBACK_META: Metadata = {
   title: "हमारे बारे में (About Us)",
   description: "ताज़ा समाचार की संपादकीय दृष्टि और पत्रकारिता सिद्धांत।",
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  const cmsPage = await getCmsPageBySlug("about").catch(() => null);
+  if (!cmsPage) return FALLBACK_META;
+  return {
+    title: stegaClean(cmsPage.seo_title || cmsPage.title_hi),
+    description: stegaClean(cmsPage.seo_description || cmsPage.subtitle_hi),
+  };
+}
+
 export default async function AboutPage() {
-  const [authors, siteSettings] = await Promise.all([
+  const [authors, siteSettings, cmsPage] = await Promise.all([
     getAllAuthors(),
     getSiteSettings(),
+    getCmsPageBySlug("about"),
   ]);
+
+  if (cmsPage) {
+    return <CmsPageView page={cmsPage} />;
+  }
 
   return (
     <CompliancePageShell
@@ -49,7 +69,7 @@ export default async function AboutPage() {
                   [{String(idx + 1).padStart(2, "0")}]
                 </span>
                 <Link
-                  href={`/author/${author.slug}`}
+                  href={`/author/${stegaClean(author.slug)}`}
                   className="mt-1 block font-bold text-ink hover:text-accent-dark hover:underline"
                 >
                   {author.name_hi}

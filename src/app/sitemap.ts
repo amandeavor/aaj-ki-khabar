@@ -3,6 +3,7 @@ import {
   getAllArchiveSlugs,
   getAllAuthors,
   getAllCategories,
+  getAllPublishedPageSlugs,
   getAllRegions,
 } from "@/lib/cms/repository";
 import { siteBaseUrl } from "@/lib/sanity/env";
@@ -10,14 +11,15 @@ import { siteBaseUrl } from "@/lib/sanity/env";
 export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [articles, categories, regions, authors] = await Promise.all([
+  const [articles, categories, regions, authors, cmsPages] = await Promise.all([
     getAllArchiveSlugs(),
     getAllCategories(),
     getAllRegions(),
     getAllAuthors(),
+    getAllPublishedPageSlugs(),
   ]);
 
-  const staticRoutes = [
+  const builtinRoutes = [
     "",
     "/about",
     "/contact",
@@ -26,12 +28,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/grievance-officer",
     "/privacy-policy",
     "/terms",
-  ].map((route) => ({
+    "/disclaimer",
+  ];
+  const builtinSet = new Set(builtinRoutes.map((r) => r.replace(/^\//, "")));
+
+  const staticRoutes: MetadataRoute.Sitemap = builtinRoutes.map((route) => ({
     url: `${siteBaseUrl}${route}`,
     lastModified: new Date(),
-    changeFrequency: route === "" ? ("always" as const) : ("monthly" as const),
+    changeFrequency: route === "" ? "always" : "monthly",
     priority: route === "" ? 1 : 0.4,
   }));
+
+  const customPageEntries: MetadataRoute.Sitemap = cmsPages
+    .filter((p) => !builtinSet.has(p.slug_en))
+    .map((p) => ({
+      url: `${siteBaseUrl}/${p.slug_en}`,
+      lastModified: new Date(p.updated_at),
+      changeFrequency: "monthly",
+      priority: 0.5,
+    }));
 
   const categoryEntries: MetadataRoute.Sitemap = categories.map((cat) => ({
     url: `${siteBaseUrl}/category/${cat.slug_en}`,
@@ -63,6 +78,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticRoutes,
+    ...customPageEntries,
     ...categoryEntries,
     ...regionEntries,
     ...authorEntries,

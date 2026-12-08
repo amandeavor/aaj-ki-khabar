@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StandardGridCard } from "@/components/ui/ArticleCard";
 import { NewsImage } from "@/components/ui/NewsImage";
-import { getAuthorBySlug } from "@/lib/cms/repository";
+import { getAuthorBySlug, getSiteSettings } from "@/lib/cms/repository";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
 export const revalidate = 15;
@@ -40,7 +40,12 @@ export default async function AuthorPage({
   const sp = await searchParams;
   const page = Math.max(1, Number.parseInt(sp.page || "1", 10) || 1);
 
-  const { author, results } = await getAuthorBySlug(slug, page, 6);
+  const siteSettings = await getSiteSettings();
+  const { author, results } = await getAuthorBySlug(
+    slug,
+    page,
+    siteSettings.archive_layout.posts_per_page
+  );
   if (!author) {
     notFound();
   }
@@ -63,7 +68,9 @@ export default async function AuthorPage({
     <main className="space-y-8">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(profileJsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(profileJsonLd).replace(/</g, "\\u003c"),
+        }}
       />
 
       <nav aria-label="ब्रेडक्रंब" className="meta-mono text-[11px] text-muted">
@@ -140,6 +147,16 @@ export default async function AuthorPage({
                 className="rounded-full border border-rule-strong bg-panel px-3 py-1 meta-mono text-[10px] text-ink hover:bg-ink hover:text-surface"
               >
                 LINKEDIN ↗
+              </a>
+            ) : null}
+            {author.social_links?.facebook ? (
+              <a
+                href={author.social_links.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full border border-rule-strong bg-panel px-3 py-1 meta-mono text-[10px] text-ink hover:bg-ink hover:text-surface"
+              >
+                FACEBOOK ↗
               </a>
             ) : null}
           </div>

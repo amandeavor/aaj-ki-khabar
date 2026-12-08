@@ -4,7 +4,7 @@ import { RefreshIcon } from "@sanity/icons/Refresh";
 import { Box, Button, Flex, Select, Spinner, Stack, Text } from "@sanity/ui";
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
 import { type ReferenceInputProps, set, unset, useClient } from "sanity";
-import { ensureStarterTaxonomy } from "../lib/seedTaxonomy";
+import { fetchTaxonomyCatalog, type TaxonomyCatalog } from "../lib/taxonomy";
 
 interface DropdownItem {
   _id: string;
@@ -18,8 +18,8 @@ interface TaxonomyDropdownBaseProps extends ReferenceInputProps {
   autoDefaultSlug?: string;
 }
 
-function mapResultToItems(
-  result: Awaited<ReturnType<typeof ensureStarterTaxonomy>>,
+function mapCatalogToItems(
+  result: TaxonomyCatalog,
   kind: "category" | "region" | "author"
 ): DropdownItem[] {
   if (kind === "category") {
@@ -64,14 +64,12 @@ function TaxonomyDropdownBase({
   useEffect(() => {
     let active = true;
 
-    void ensureStarterTaxonomy(client, { force: false })
+    void fetchTaxonomyCatalog(client, { force: false })
       .then((result) => {
         if (!active) return;
-        const mapped = mapResultToItems(result, kind);
+        const mapped = mapCatalogToItems(result, kind);
         setItems(mapped);
-        setError(
-          result.error && mapped.length === 0 ? result.error : null
-        );
+        setError(result.error && mapped.length === 0 ? result.error : null);
         setLoading(false);
       })
       .catch((err: unknown) => {
@@ -126,8 +124,8 @@ function TaxonomyDropdownBase({
     setLoading(true);
     setError(null);
     try {
-      const result = await ensureStarterTaxonomy(client, { force: true });
-      const mapped = mapResultToItems(result, kind);
+      const result = await fetchTaxonomyCatalog(client, { force: true });
+      const mapped = mapCatalogToItems(result, kind);
       setItems(mapped);
       if (result.error && mapped.length === 0) {
         setError(result.error);
@@ -221,7 +219,7 @@ export function AuthorDropdownInput(props: ReferenceInputProps) {
     <TaxonomyDropdownBase
       {...props}
       kind="author"
-      emptyLabel="— Default (Taaza Samachar Desk) —"
+      emptyLabel="— Newsroom Desk (Default) —"
       autoDefaultSlug="taaza-samachar-desk"
     />
   );

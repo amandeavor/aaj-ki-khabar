@@ -1,15 +1,39 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { stegaClean } from "next-sanity";
+import { CmsPageView } from "@/components/layout/CmsPageView";
 import { CompliancePageShell } from "@/components/layout/CompliancePageShell";
-import { getSiteSettings } from "@/lib/cms/repository";
+import { SITE_CONFIG } from "@/config/site";
+import { getCmsPageBySlug, getSiteSettings } from "@/lib/cms/repository";
 
-export const metadata: Metadata = {
+const FALLBACK_META: Metadata = {
   title: "संपर्क करें (Contact Us)",
   description: "संपादकीय डेस्क और समाचार सुझाव संपर्क विवरण।",
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  const cmsPage = await getCmsPageBySlug("contact").catch(() => null);
+  if (!cmsPage) return FALLBACK_META;
+  return {
+    title: stegaClean(cmsPage.seo_title || cmsPage.title_hi),
+    description: stegaClean(cmsPage.seo_description || cmsPage.subtitle_hi),
+  };
+}
+
 export default async function ContactPage() {
-  const siteSettings = await getSiteSettings();
+  const [siteSettings, cmsPage] = await Promise.all([
+    getSiteSettings(),
+    getCmsPageBySlug("contact"),
+  ]);
+
+  if (cmsPage) {
+    return <CmsPageView page={cmsPage} />;
+  }
+
+  const contactEmail = siteSettings.contact_email || SITE_CONFIG.editorial.email;
+  const contactPhone = siteSettings.contact_phone || SITE_CONFIG.editorial.phone;
+  const officeAddress =
+    siteSettings.office_address || SITE_CONFIG.editorial.officeAddress;
 
   return (
     <CompliancePageShell
@@ -20,13 +44,13 @@ export default async function ContactPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5 rounded-xl border border-rule bg-panel p-4">
           <h2 className="text-lg font-bold text-ink">संपादकीय डेस्क</h2>
-          {siteSettings.contact_email ? (
+          {contactEmail ? (
             <p className="font-brand text-sm font-semibold text-ink">
               <a
-                href={`mailto:${siteSettings.contact_email}`}
+                href={`mailto:${stegaClean(contactEmail)}`}
                 className="underline hover:text-accent-dark"
               >
-                {siteSettings.contact_email}
+                {contactEmail}
               </a>
             </p>
           ) : (
@@ -38,13 +62,13 @@ export default async function ContactPage() {
 
         <div className="space-y-1.5 rounded-xl border border-rule bg-panel p-4">
           <h2 className="text-lg font-bold text-ink">फ़ोन संपर्क</h2>
-          {siteSettings.contact_phone ? (
+          {contactPhone ? (
             <p className="font-brand text-sm font-semibold text-ink">
               <a
-                href={`tel:${siteSettings.contact_phone.replace(/[^+\d]/g, "")}`}
+                href={`tel:${stegaClean(contactPhone).replace(/[^+\d]/g, "")}`}
                 className="underline tabular-nums hover:text-accent-dark"
               >
-                {siteSettings.contact_phone}
+                {contactPhone}
               </a>
             </p>
           ) : (
@@ -54,10 +78,10 @@ export default async function ContactPage() {
           )}
         </div>
 
-        {siteSettings.office_address ? (
+        {officeAddress ? (
           <div className="space-y-1.5 rounded-xl border border-rule bg-panel p-4 sm:col-span-2">
             <h2 className="text-lg font-bold text-ink">कार्यालय पता</h2>
-            <p className="text-sm text-muted">{siteSettings.office_address}</p>
+            <p className="text-sm text-muted">{officeAddress}</p>
           </div>
         ) : null}
 

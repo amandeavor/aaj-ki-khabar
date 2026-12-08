@@ -29,14 +29,15 @@ export async function SiteChrome({
       <HeaderAndNav
         siteTitleHi={siteSettings.site_title_hi}
         siteTaglineEn={siteSettings.site_tagline_en}
-        navCategories={siteSettings.header_nav_categories}
+        siteLogoUrl={siteSettings.site_logo_url}
+        menuItems={siteSettings.header_menu_items}
       />
       <BreakingTicker ticker={ticker} nowMs={now.getTime()} />
       <div id="main-content" tabIndex={-1} className="site-shell py-6 md:py-9">
         {children}
       </div>
       <Footer siteSettings={siteSettings} />
-      <MobileBottomNav />
+      <MobileBottomNav items={siteSettings.mobile_bottom_nav} />
     </>
   );
 }

@@ -1,15 +1,33 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { stegaClean } from "next-sanity";
+import { CmsPageView } from "@/components/layout/CmsPageView";
 import { CompliancePageShell } from "@/components/layout/CompliancePageShell";
-import { getSiteSettings } from "@/lib/cms/repository";
+import { getCmsPageBySlug, getSiteSettings } from "@/lib/cms/repository";
 
-export const metadata: Metadata = {
+const FALLBACK_META: Metadata = {
   title: "सुधार नीति (Corrections Policy)",
   description: "प्रकाशित तथ्यात्मक त्रुटियों की रिपोर्ट करने और पारदर्शी सुधार की प्रक्रिया।",
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  const cmsPage = await getCmsPageBySlug("corrections-policy").catch(() => null);
+  if (!cmsPage) return FALLBACK_META;
+  return {
+    title: stegaClean(cmsPage.seo_title || cmsPage.title_hi),
+    description: stegaClean(cmsPage.seo_description || cmsPage.subtitle_hi),
+  };
+}
+
 export default async function CorrectionsPolicyPage() {
-  const siteSettings = await getSiteSettings();
+  const [siteSettings, cmsPage] = await Promise.all([
+    getSiteSettings(),
+    getCmsPageBySlug("corrections-policy"),
+  ]);
+
+  if (cmsPage) {
+    return <CmsPageView page={cmsPage} />;
+  }
 
   return (
     <CompliancePageShell
@@ -37,7 +55,7 @@ export default async function CorrectionsPolicyPage() {
         {siteSettings.contact_email ? (
           <>
             <a
-              href={`mailto:${siteSettings.contact_email}`}
+              href={`mailto:${stegaClean(siteSettings.contact_email)}`}
               className="font-mono font-semibold underline"
             >
               {siteSettings.contact_email}

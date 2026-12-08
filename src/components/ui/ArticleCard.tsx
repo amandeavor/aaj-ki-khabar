@@ -1,6 +1,7 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { formatRelativeHindi } from "@/lib/hindi";
+import { getArticlePath } from "@/lib/urls";
 import type { Article } from "@/types/cms";
 import { NewsImage } from "./NewsImage";
 
@@ -12,9 +13,9 @@ const compactDate = new Intl.DateTimeFormat("hi-IN", {
 });
 
 export function getArticleHref(
-  article: Pick<Article, "slug_en" | "category">
+  article: Pick<Article, "slug_en" | "section_slug" | "category">
 ): string {
-  return `/${article.category?.slug_en || "india"}/${article.slug_en}`;
+  return getArticlePath(article);
 }
 
 export function LeadHeroCard({ article }: { article: Article }) {

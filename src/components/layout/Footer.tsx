@@ -1,27 +1,9 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { stegaClean } from "next-sanity";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/repository";
 import type { SiteSettings } from "@/types/cms";
 import { MastheadLogo } from "./MastheadLogo";
-
-const SECTION_LINKS = [
-  { label: "India", href: "/category/india" },
-  { label: "Politics", href: "/category/politics" },
-  { label: "Sports", href: "/category/sports" },
-  { label: "Entertainment", href: "/category/entertainment" },
-  { label: "Business", href: "/category/business" },
-  { label: "Tech", href: "/category/tech" },
-];
-
-const POLICY_LINKS = [
-  { label: "About Us", href: "/about" },
-  { label: "Contact", href: "/contact" },
-  { label: "Editorial Policy", href: "/editorial-policy" },
-  { label: "Corrections Policy", href: "/corrections-policy" },
-  { label: "Grievance Officer", href: "/grievance-officer" },
-  { label: "Privacy Policy", href: "/privacy-policy" },
-  { label: "Terms of Use", href: "/terms" },
-];
 
 interface FooterProps {
   siteSettings?: SiteSettings;
@@ -29,8 +11,18 @@ interface FooterProps {
 
 export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
   const telHref = siteSettings.contact_phone
-    ? `tel:${siteSettings.contact_phone.replace(/[^+\d]/g, "")}`
+    ? `tel:${stegaClean(siteSettings.contact_phone).replace(/[^+\d]/g, "")}`
     : "";
+
+  const sectionLinks =
+    siteSettings.footer_sections_links?.length > 0
+      ? siteSettings.footer_sections_links
+      : DEFAULT_SITE_SETTINGS.footer_sections_links;
+
+  const policyLinks =
+    siteSettings.footer_policy_links?.length > 0
+      ? siteSettings.footer_policy_links
+      : DEFAULT_SITE_SETTINGS.footer_policy_links;
 
   return (
     <footer
@@ -65,7 +57,7 @@ export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
                 </h2>
               </div>
               <a
-                href={siteSettings.whatsapp_url}
+                href={stegaClean(siteSettings.whatsapp_url)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#F5F5F5]/75 bg-[#F5F5F5] px-4 text-xs font-bold text-[#121212] transition-colors hover:border-accent-light hover:bg-accent-light hover:text-[#121212]"
@@ -83,10 +75,10 @@ export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
               variant="dark"
               titleHi={siteSettings.site_title_hi}
               taglineEn={siteSettings.site_tagline_en}
+              logoUrl={siteSettings.site_logo_url}
             />
-            <p className="max-w-sm text-[13px] leading-[1.7] text-on-charcoal-muted">
-              Independent digital newsroom delivering verified national, regional,
-              business, sports, and technology reporting across India.
+            <p className="max-w-sm text-[13px] leading-[1.7] text-on-charcoal-muted" lang="hi">
+              {siteSettings.footer_about_hi}
             </p>
             {siteSettings.contact_phone ? (
               <p className="text-xs font-medium text-[#F5F5F5]">
@@ -103,12 +95,36 @@ export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
               <p className="text-xs font-medium text-[#F5F5F5]">
                 Email:{" "}
                 <a
-                  href={`mailto:${siteSettings.contact_email}`}
+                  href={`mailto:${stegaClean(siteSettings.contact_email)}`}
                   className="underline underline-offset-4 hover:text-accent-light"
                 >
                   {siteSettings.contact_email}
                 </a>
               </p>
+            ) : null}
+            {(siteSettings.youtube_url || siteSettings.x_url) ? (
+              <div className="flex flex-wrap gap-3 pt-1 text-xs font-semibold">
+                {siteSettings.youtube_url ? (
+                  <a
+                    href={stegaClean(siteSettings.youtube_url)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4 hover:text-accent-light"
+                  >
+                    YouTube ↗
+                  </a>
+                ) : null}
+                {siteSettings.x_url ? (
+                  <a
+                    href={stegaClean(siteSettings.x_url)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4 hover:text-accent-light"
+                  >
+                    X (Twitter) ↗
+                  </a>
+                ) : null}
+              </div>
             ) : null}
           </div>
 
@@ -117,16 +133,31 @@ export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
               Sections
             </h3>
             <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[13px]">
-              {SECTION_LINKS.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="text-on-charcoal-muted transition-colors hover:text-[#F5F5F5] hover:underline underline-offset-4"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
+              {sectionLinks.map((item) => {
+                const cleanHref = stegaClean(item.href);
+                const isExternal = item.target_type === "external" && cleanHref.startsWith("http");
+                return (
+                  <li key={stegaClean(item.key) || cleanHref}>
+                    {isExternal ? (
+                      <a
+                        href={cleanHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-on-charcoal-muted transition-colors hover:text-[#F5F5F5] hover:underline underline-offset-4"
+                      >
+                        {item.label_hi}
+                      </a>
+                    ) : (
+                      <Link
+                        href={cleanHref}
+                        className="text-on-charcoal-muted transition-colors hover:text-[#F5F5F5] hover:underline underline-offset-4"
+                      >
+                        {item.label_hi}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -135,16 +166,31 @@ export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
               Editorial &amp; Policies
             </h3>
             <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[13px]">
-              {POLICY_LINKS.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="text-on-charcoal-muted transition-colors hover:text-[#F5F5F5] hover:underline underline-offset-4"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
+              {policyLinks.map((item) => {
+                const cleanHref = stegaClean(item.href);
+                const isExternal = item.target_type === "external" && cleanHref.startsWith("http");
+                return (
+                  <li key={stegaClean(item.key) || cleanHref}>
+                    {isExternal ? (
+                      <a
+                        href={cleanHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-on-charcoal-muted transition-colors hover:text-[#F5F5F5] hover:underline underline-offset-4"
+                      >
+                        {item.label_hi}
+                      </a>
+                    ) : (
+                      <Link
+                        href={cleanHref}
+                        className="text-on-charcoal-muted transition-colors hover:text-[#F5F5F5] hover:underline underline-offset-4"
+                      >
+                        {item.label_hi}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>

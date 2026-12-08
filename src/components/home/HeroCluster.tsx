@@ -1,4 +1,5 @@
 import { ArrowDown } from "lucide-react";
+import { stegaClean } from "next-sanity";
 import { LeadHeroCard, SecondaryLeadCard } from "@/components/ui/ArticleCard";
 import { LatestNewsPanel } from "@/components/ui/LatestNewsPanel";
 import type { Article } from "@/types/cms";
@@ -8,6 +9,11 @@ interface HeroClusterProps {
   secondaryLeads: Article[];
   latestWire: Article[];
   showLatestWire?: boolean;
+  showRegionalAnchor?: boolean;
+  sectionTitle?: string;
+  latestTitle?: string;
+  presentation?: string;
+  indexLabel?: string;
 }
 
 export function HeroCluster({
@@ -15,6 +21,11 @@ export function HeroCluster({
   secondaryLeads,
   latestWire,
   showLatestWire = true,
+  showRegionalAnchor = true,
+  sectionTitle = "मुख्य ख़बरें",
+  latestTitle = "ताज़ा ख़बरें",
+  presentation = "default",
+  indexLabel = "01",
 }: HeroClusterProps) {
   const featuredIds = new Set([
     primaryLead.id,
@@ -24,16 +35,18 @@ export function HeroCluster({
     .filter((article) => !featuredIds.has(article.id))
     .slice(0, 5);
   const headlines = otherLatest.length ? otherLatest : latestWire.slice(0, 5);
+  const isStacked = stegaClean(presentation) === "compact";
 
   return (
     <section aria-labelledby="lead-heading" className="space-y-6">
       <div className="section-heading">
         <div className="flex flex-wrap items-baseline gap-3">
           <span className="meta-mono text-muted" lang="en">
-            01
+            {indexLabel}
           </span>
           <h2 id="lead-heading" className="section-title">
-            मुख्य ख़बरें<span className="text-accent" aria-hidden="true">.</span>
+            {sectionTitle}
+            <span className="text-accent" aria-hidden="true">.</span>
           </h2>
         </div>
 
@@ -43,31 +56,33 @@ export function HeroCluster({
               href="#latest-wire"
               className="inline-flex items-center gap-1 text-[13px] font-bold text-muted underline-offset-4 transition-colors hover:text-accent-dark hover:underline"
             >
-              <span>ताज़ा ख़बरें</span>
+              <span>{latestTitle}</span>
               <ArrowDown className="size-3.5" aria-hidden="true" />
             </a>
           ) : null}
-          <a
-            href="#regional-news"
-            className="inline-flex items-center gap-1 text-[13px] font-bold text-muted underline-offset-4 transition-colors hover:text-accent-dark hover:underline"
-          >
-            <span>राज्य / शहर</span>
-            <ArrowDown className="size-3.5" aria-hidden="true" />
-          </a>
+          {showRegionalAnchor ? (
+            <a
+              href="#regional-news"
+              className="inline-flex items-center gap-1 text-[13px] font-bold text-muted underline-offset-4 transition-colors hover:text-accent-dark hover:underline"
+            >
+              <span>राज्य / शहर</span>
+              <ArrowDown className="size-3.5" aria-hidden="true" />
+            </a>
+          ) : null}
         </nav>
       </div>
 
-      {/* Comfortable 2-column top layout (Lead Story + Latest Wire) */}
+      {/* Layout presentation: 2-column split (default) or stacked full-width hero */}
       <div
         className={`grid items-start gap-6 lg:gap-8 ${
-          showLatestWire && headlines.length > 0
+          !isStacked && showLatestWire && headlines.length > 0
             ? "lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]"
             : ""
         }`}
       >
         <LeadHeroCard article={primaryLead} />
 
-        {showLatestWire && headlines.length > 0 ? (
+        {!isStacked && showLatestWire && headlines.length > 0 ? (
           <LatestNewsPanel
             id="latest-wire"
             articles={headlines}
@@ -83,6 +98,14 @@ export function HeroCluster({
             <SecondaryLeadCard key={article.id} article={article} />
           ))}
         </div>
+      ) : null}
+
+      {isStacked && showLatestWire && headlines.length > 0 ? (
+        <LatestNewsPanel
+          id="latest-wire"
+          articles={headlines}
+          headingLevel={3}
+        />
       ) : null}
     </section>
   );

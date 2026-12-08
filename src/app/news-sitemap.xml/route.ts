@@ -1,8 +1,9 @@
+import { SITE_CONFIG } from "@/config/site";
 import { getRecent48hArticles } from "@/lib/cms/repository";
 import { toISTIsoString } from "@/lib/hindi";
-import { siteBaseUrl } from "@/lib/sanity/env";
+import { getArticlePath } from "@/lib/urls";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 function escapeXml(value: string): string {
   return value
@@ -14,42 +15,49 @@ function escapeXml(value: string): string {
 }
 
 export async function GET() {
-  const recentArticles = await getRecent48hArticles();
-  const capped = recentArticles.slice(0, 1000);
+  try {
+    const recentArticles = await getRecent48hArticles();
+    const capped = recentArticles.slice(0, 1000);
+    const pubName = escapeXml(SITE_CONFIG.nameHi);
 
-  const urlNodes = capped
-    .map((article) => {
-      const loc = escapeXml(
-        `${siteBaseUrl}/${article.category.slug_en}/${article.slug_en}`
-      );
-      const pubDate = escapeXml(toISTIsoString(article.published_at));
-      const title = escapeXml(article.title_hi);
+    const urlNodes = capped
+      .map((article) => {
+        const loc = escapeXml(`${SITE_CONFIG.baseUrl}${getArticlePath(article)}`);
+        const pubDate = escapeXml(toISTIsoString(article.published_at));
+        const title = escapeXml(article.title_hi);
 
-      return `  <url>
+        return `  <url>
     <loc>${loc}</loc>
     <news:news>
       <news:publication>
-        <news:name>ताज़ा समाचार</news:name>
+        <news:name>${pubName}</news:name>
         <news:language>hi</news:language>
       </news:publication>
       <news:publication_date>${pubDate}</news:publication_date>
       <news:title>${title}</news:title>
     </news:news>
   </url>`;
-    })
-    .join("\n");
+      })
+      .join("\n");
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
 ${urlNodes}
 </urlset>`;
 
-  return new Response(xml, {
-    status: 200,
-    headers: {
-      "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120",
-    },
-  });
+    return new Response(xml, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/xml; charset=utf-8",
+        "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600",
+      },
+    });
+  } catch (error) {
+    console.error("[News Sitemap] Upstream CMS failure:", error);
+    return new Response("Upstream CMS temporarily unavailable", {
+      status: 503,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
 }
