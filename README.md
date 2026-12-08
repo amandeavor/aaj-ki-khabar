@@ -1,46 +1,99 @@
 # ताज़ा समाचार · Taaza Samachar
 
-A Hindi news site built with Next.js and Sanity. Without a Sanity project ID, it serves sample articles so the site can be previewed locally.
+> **Proprietary Hindi Digital News Portal** — Built with Next.js App Router, Sanity CMS, Tailwind CSS, and Cloudflare Workers.
+>
+> Live Domain: **https://www.tazasamacharlive.com**
 
-## Run locally
+[![Next.js](https://img.shields.io/badge/Next.js-16.4.6-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
+[![Sanity](https://img.shields.io/badge/Sanity-v6.26.0-F03E2F?style=flat-square&logo=sanity)](https://www.sanity.io/)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-OpenNext-F38020?style=flat-square&logo=cloudflare)](https://developers.cloudflare.com/workers/)
+[![License](https://img.shields.io/badge/License-All%20Rights%20Reserved-red?style=flat-square)](./LICENSE)
 
-Use Node.js 24 and npm.
+---
 
-```sh
-npm ci
-npm run dev
+## Overview
+
+**Taaza Samachar (ताज़ा समाचार)** is a production Hindi digital news platform engineered for fast mobile reading, newsroom-friendly publishing, Google News & Discover readiness, and edge-cached delivery on Cloudflare Workers.
+
+### Core Capabilities
+
+- **Editorial CMS (`/studio`)**
+  - Simplified single-page article editor (`Headline`, `Featured Photo`, `Story Content`, `Category & State`, `Author / Desk`, `More Options`).
+  - Role-aware workflow actions: *Submit for Review*, *Publish / Update*, *Archive Post*, *Restore to Drafts*, *Set as Breaking Alert*, and *Delete Permanently*.
+  - Built-in **Newsroom Dashboard**, **Breaking News Tool**, and **Presentation / Draft Preview** mode.
+- **News SEO & Indexing**
+  - Dedicated Google News sitemap (`/news-sitemap.xml`) for articles published in the last 48 hours (`hi`, IST `+05:30`).
+  - Evergreen `/sitemap.xml` covering articles, categories, authors, and statutory pages.
+  - `NewsArticle` + `BreadcrumbList` JSON-LD structured data on every story.
+  - Full-site & category-level **RSS 2.0** feeds (`/rss.xml`, `/category/[slug]/rss.xml`).
+  - Automated **IndexNow** submission (`/api/indexnow`) and `previous_slugs` `301` redirect handling.
+- **Performance & Core Web Vitals**
+  - On-demand ISR revalidation (`/api/revalidate`) secured via HMAC / `SANITY_REVALIDATE_SECRET`.
+  - Devanagari-optimized typography (`Noto Serif Devanagari`, `Mukta`, `Archivo`, `Instrument Serif`) via `next/font/google` with `display: "swap"`.
+  - CLS-locked image containers and ad slot wrappers (`AdSlot`).
+- **Compliance, Trust & Security**
+  - Statutory & accountability pages: `/about`, `/editorial-policy`, `/corrections-policy`, `/grievance-officer` (India IT Rules 2021), `/privacy-policy` (India DPDP Act & AdSense), `/terms`, `/disclaimer`, and `/contact`.
+  - Dynamic `/ads.txt`, strict `robots.ts`, `/api/health` uptime endpoint, CSP & security headers, and GA4 scroll-depth tracking (`article_read_50`, `article_read_90`).
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Framework** | Next.js 16.4.6 (App Router, Turbopack) |
+| **CMS** | Sanity Studio v6.26.0 (`next-sanity`) |
+| **Styling** | Tailwind CSS v4 (Warm Paper Light / Charcoal Dark theme) |
+| **Deployment** | Cloudflare Workers (`@opennextjs/cloudflare`) |
+| **Language** | TypeScript |
+
+---
+
+## Project Structure
+
+```text
+src/
+├── app/
+│   ├── (site)/          # Public news routes, categories, authors, legal pages
+│   ├── api/             # Revalidate, IndexNow, Draft Mode, Breaking, Health
+│   ├── studio/          # Embedded Sanity Studio
+│   ├── news-sitemap.xml/# 48h Google News XML sitemap
+│   ├── rss.xml/         # Main Hindi RSS 2.0 feed
+│   └── ads.txt/         # Dynamic AdSense ads.txt
+├── components/          # UI, layout, SEO JSON-LD, analytics, ad slots
+├── config/site.ts       # Centralized publication & legal config
+├── lib/                 # Sanity client, GROQ queries, repository, SEO helpers
+└── sanity/              # Schemas, document actions, structure, studio tools
 ```
 
-The Next.js preview runs at http://localhost:3000. To preview the Cloudflare build in the Workers runtime, run `npm run preview`. Wrangler serves it at http://localhost:8787 by default. To run Next.js directly on Node.js, run `npm run build:next` and then `npm start`.
+---
 
-## Deploy to Cloudflare Workers
+## Local Development
 
-OpenNext packages the app for Workers. The configuration uses Cloudflare Images, Workers KV for incremental caching, and SQLite Durable Objects for cache refresh and invalidation. This setup works with Workers Free. Wrangler automatically creates the KV namespace during deployment, and the cache fills as readers request pages.
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
+2. **Configure environment variables:**
+   Copy `.env.example` to `.env.local` and fill in your Sanity, Cloudflare, and analytics keys (never commit `.env.local`).
+3. **Run the development server:**
+   ```bash
+   npm run dev
+   ```
+4. **Verify typecheck, lint, and production build:**
+   ```bash
+   npm run typecheck && npm run lint && npm run build
+   ```
 
-1. Sign in with `npx wrangler login`.
-2. Set the environment values below before building. Use your production domain for `NEXT_PUBLIC_SITE_URL` and configure Sanity before serving public traffic.
-3. Run `npm run deploy` from the repository root. Add the custom domain in the Worker's **Settings → Domains & Routes** after checking the `workers.dev` URL. If the CMS is configured, add the site's origin to the Sanity project's CORS origins with credentials enabled for Studio.
+---
 
-For Git-based deployment, connect this repository to **Cloudflare Workers Builds**. Under **Settings → Build**, set the production branch to `main` and use the repository root as the build directory.
+## Community & Governance
 
-| Setting | Command |
-| --- | --- |
-| Build command | `npm run build` |
-| Deploy command | `npx wrangler deploy` |
+- **Code of Conduct:** Please review [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) before contributing.
 
-The build log should show `OpenNext build complete.` after the Next.js route table. If deploy reports a missing compiled OpenNext config, check that the build ran `npm run build` from the repository root and that the build log includes the OpenNext packaging step. Leave preview deployments off unless they have their own cache configuration.
+---
 
-### Environment values
+## Copyright & License
 
-| Where to set it | Values |
-| --- | --- |
-| Build variables | `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET`, `NEXT_PUBLIC_SANITY_API_VERSION` |
-| Build and Worker secrets, if required by Sanity | `SANITY_API_READ_TOKEN` with read-only dataset access |
-| Worker secret, if using the publish webhook | `REVALIDATE_SECRET` |
-| Optional Worker settings for a separate CDN cache rule | `CLOUDFLARE_ZONE_ID` and the secret `CLOUDFLARE_API_TOKEN` scoped to cache purges for that zone |
-
-Use `.env.local` for local Next.js and local build values, and `.dev.vars` for local Wrangler runtime secrets. In Workers Builds, set build-time values under **Build variables and secrets**, and runtime values under **Variables and Secrets**. Keep credentials in those settings or use `npx wrangler secret put <NAME>`.
-
-The existing `POST /api/revalidate` endpoint expects an HMAC-SHA256 signature of the raw request body, in hex, in the `X-Webhook-Signature` header. Configure the publishing integration to match this contract when enabling the webhook.
-
-After deployment, check the homepage, an article, search, `/news-sitemap.xml`, and `/studio`. Once the CMS is connected, check that publishing a change refreshes the site.
+**All Rights Reserved.**  
+This website and its source code are **copyright protected** and **not available for copying, redistribution, or public reuse**. See [LICENSE](./LICENSE) for full terms.
