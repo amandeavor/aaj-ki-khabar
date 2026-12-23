@@ -1,0 +1,22 @@
+# ताज़ा समाचार (Taaza Samachar)
+
+> Independent Hindi digital news portal covering India, Uttarakhand, Uttar Pradesh, Delhi, Bihar, politics, business, sports, technology, and entertainment.
+
+- **Canonical URL:** https://www.tazasamacharlive.com
+- **Language:** Hindi (`hi-IN`)
+- **Primary Audience:** Hindi-speaking readers in India and worldwide
+
+## Feeds & Discovery
+- [Main Sitemap](https://www.tazasamacharlive.com/sitemap.xml)
+- [Google News Sitemap (48h)](https://www.tazasamacharlive.com/news-sitemap.xml)
+- [RSS Feed](https://www.tazasamacharlive.com/rss.xml)
+
+## Editorial Trust & Policies
+- [About Us](https://www.tazasamacharlive.com/about)
+- [Editorial Policy](https://www.tazasamacharlive.com/editorial-policy)
+- [Corrections Policy](https://www.tazasamacharlive.com/corrections-policy)
+- [Grievance Officer (IT Rules 2021)](https://www.tazasamacharlive.com/grievance-officer)
+- [Privacy Policy](https://www.tazasamacharlive.com/privacy-policy)
+- [Terms of Use](https://www.tazasamacharlive.com/terms)
+- [Disclaimer](https://www.tazasamacharlive.com/disclaimer)
+- [Contact](https://www.tazasamacharlive.com/contact)

@@ -36,6 +36,17 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
+    const buildCsp = (allowUnsafeEval: boolean) =>
+      [
+        "default-src 'self'",
+        `script-src 'self' 'unsafe-inline'${allowUnsafeEval ? " 'unsafe-eval'" : ""} https://www.youtube.com https://platform.twitter.com https://www.instagram.com https://core.sanity-cdn.com https://*.sanity-cdn.com https://static.cloudflareinsights.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://adservice.google.com https://*.adtrafficquality.google`,
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "img-src 'self' data: blob: https:",
+        "font-src 'self' data: https://fonts.gstatic.com https://*.sanity.io",
+        "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://platform.twitter.com https://www.instagram.com https://*.sanity.io https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.adtrafficquality.google",
+        "connect-src 'self' https://*.sanity.io wss://*.sanity.io https://sanity-cdn.com https://*.sanity-cdn.com https://cloudflareinsights.com https://www.google-analytics.com https://*.google-analytics.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google",
+      ].join("; ");
+
     const securityHeaders = [
       {
         key: "Strict-Transport-Security",
@@ -59,15 +70,7 @@ const nextConfig: NextConfig = {
       },
       {
         key: "Content-Security-Policy",
-        value: [
-          "default-src 'self'",
-          "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.youtube.com https://platform.twitter.com https://www.instagram.com https://core.sanity-cdn.com https://*.sanity-cdn.com https://static.cloudflareinsights.com https://www.googletagmanager.com https://pagead2.googlesyndication.com https://adservice.google.com https://*.adtrafficquality.google",
-          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-          "img-src 'self' data: blob: https:",
-          "font-src 'self' data: https://fonts.gstatic.com https://*.sanity.io",
-          "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://platform.twitter.com https://www.instagram.com https://*.sanity.io https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.adtrafficquality.google",
-          "connect-src 'self' https://*.sanity.io wss://*.sanity.io https://sanity-cdn.com https://*.sanity-cdn.com https://cloudflareinsights.com https://www.google-analytics.com https://*.google-analytics.com https://pagead2.googlesyndication.com https://*.adtrafficquality.google",
-        ].join("; "),
+        value: buildCsp(false),
       },
     ];
 
@@ -75,6 +78,19 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
+      },
+      {
+        source: "/studio/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: buildCsp(true),
+          },
+          {
+            key: "X-Robots-Tag",
+            value: "noindex, nofollow",
+          },
+        ],
       },
       {
         source: "/api/draft-mode/:path*",

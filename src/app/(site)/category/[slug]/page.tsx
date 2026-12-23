@@ -58,16 +58,51 @@ export default async function CategoryPage({
   }
 
   const heading = category.archive_title_hi?.trim() || `${category.name_hi} समाचार`;
+  const categorySlug = stegaClean(category.slug_en);
+  const collectionUrl = `${siteBaseUrl}/category/${categorySlug}`;
+
+  const categoryJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: stegaClean(heading),
+        description: stegaClean(category.seo_description),
+        url: collectionUrl,
+        inLanguage: "hi-IN",
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "होम", item: siteBaseUrl },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: stegaClean(category.name_hi),
+            item: collectionUrl,
+          },
+        ],
+      },
+    ],
+  };
 
   return (
-    <PaginatedArchiveView
-      title={heading}
-      description={category.seo_description}
-      basePath={`/category/${stegaClean(category.slug_en)}`}
-      results={results}
-      breadcrumbLabel={category.name_hi}
-      layoutStyle={siteSettings.archive_layout.style}
-      showDescription={siteSettings.archive_layout.show_description}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(categoryJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <PaginatedArchiveView
+        title={heading}
+        description={category.seo_description}
+        basePath={`/category/${categorySlug}`}
+        results={results}
+        breadcrumbLabel={category.name_hi}
+        layoutStyle={siteSettings.archive_layout.style}
+        showDescription={siteSettings.archive_layout.show_description}
+      />
+    </>
   );
 }

@@ -50,18 +50,56 @@ export default async function AuthorPage({
     notFound();
   }
 
+  const authorSameAs = [
+    author.social_links?.x,
+    author.social_links?.linkedin,
+    author.social_links?.facebook,
+  ]
+    .map((u) => (u || "").trim())
+    .filter(Boolean);
+
+  const authorAvatarAbs =
+    author.avatar_url && author.avatar_url !== "/images/author-placeholder.svg"
+      ? author.avatar_url.startsWith("http")
+        ? author.avatar_url
+        : `${siteBaseUrl}${author.avatar_url.startsWith("/") ? "" : "/"}${author.avatar_url}`
+      : "";
+
   const profileJsonLd = {
     "@context": "https://schema.org",
-    "@type": "ProfilePage",
-    mainEntity: {
-      "@type": "Person",
-      name: author.name_hi,
-      alternateName: author.name_en,
-      jobTitle: author.designation_hi,
-      description: author.bio_hi,
-      email: author.email,
-      url: `${siteBaseUrl}/author/${author.slug}`,
-    },
+    "@graph": [
+      {
+        "@type": "ProfilePage",
+        mainEntity: {
+          "@type": "Person",
+          name: author.name_hi,
+          alternateName: author.name_en,
+          jobTitle: author.designation_hi,
+          description: author.bio_hi,
+          ...(author.email ? { email: author.email } : {}),
+          ...(authorAvatarAbs ? { image: authorAvatarAbs } : {}),
+          ...(authorSameAs.length > 0 ? { sameAs: authorSameAs } : {}),
+          worksFor: {
+            "@type": "Organization",
+            name: siteSettings.site_title_hi,
+            url: siteBaseUrl,
+          },
+          url: `${siteBaseUrl}/author/${author.slug}`,
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "होम", item: siteBaseUrl },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: author.name_hi,
+            item: `${siteBaseUrl}/author/${author.slug}`,
+          },
+        ],
+      },
+    ],
   };
 
   return (

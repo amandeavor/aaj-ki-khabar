@@ -65,29 +65,111 @@ export default async function StatePage({
   const heading =
     region.archive_title_hi?.trim() || `${region.name_hi} की ताज़ा ख़बरें`;
 
+  const topStates = allRegions.filter((item) => !item.parent_id);
+  const currentRegionId = stegaClean(region.id);
+  const parentStateId = region.parent_id
+    ? stegaClean(region.parent_id)
+    : currentRegionId;
+  const activeState = topStates.find(
+    (s) => stegaClean(s.id) === parentStateId
+  );
+  const childDistricts = allRegions.filter(
+    (item) => item.parent_id && stegaClean(item.parent_id) === parentStateId
+  );
+
+  const regionSlug = stegaClean(region.slug_en);
+  const regionUrl = `${siteBaseUrl}/state/${regionSlug}`;
+  const regionJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: stegaClean(heading),
+        description: stegaClean(region.seo_description),
+        url: regionUrl,
+        inLanguage: "hi-IN",
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "होम", item: siteBaseUrl },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: stegaClean(region.name_hi),
+            item: regionUrl,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2 border border-rule bg-surface p-3.5">
-        <span className="mr-1 meta-mono text-[10px] text-muted">
-          [ STATE / राज्य ]
-        </span>
-        {allRegions.map((item) => {
-          const itemSlug = stegaClean(item.slug_en);
-          const isCurrent = itemSlug === stegaClean(region.slug_en);
-          return (
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(regionJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
+      <div className="space-y-2 border border-rule bg-surface p-3.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 meta-mono text-[10px] text-muted">
+            [ STATE / राज्य ]
+          </span>
+          {topStates.map((item) => {
+            const itemSlug = stegaClean(item.slug_en);
+            const isCurrent = stegaClean(item.id) === parentStateId;
+            return (
+              <Link
+                key={stegaClean(item.id) || itemSlug}
+                href={`/state/${itemSlug}`}
+                className={`rounded-full border px-3.5 py-1 text-xs font-bold transition-colors ${
+                  isCurrent
+                    ? "border-ink bg-ink text-surface dark:border-accent dark:bg-accent dark:text-[#FAF8F3]"
+                    : "border-rule-strong bg-surface text-ink hover:border-accent hover:text-accent-dark"
+                }`}
+              >
+                {item.name_hi}
+              </Link>
+            );
+          })}
+        </div>
+
+        {childDistricts.length > 0 && activeState ? (
+          <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-2.5">
+            <span className="mr-1 meta-mono text-[10px] text-muted">
+              [ {activeState.name_hi} / जिले ]
+            </span>
             <Link
-              key={stegaClean(item.id) || itemSlug}
-              href={`/state/${itemSlug}`}
-              className={`rounded-full border px-3.5 py-1 text-xs font-bold transition-colors ${
-                isCurrent
-                  ? "border-ink bg-ink text-surface dark:border-accent dark:bg-accent dark:text-[#FAF8F3]"
+              href={`/state/${stegaClean(activeState.slug_en)}`}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                currentRegionId === parentStateId
+                  ? "border-accent bg-accent text-[#FAF8F3]"
                   : "border-rule-strong bg-surface text-ink hover:border-accent hover:text-accent-dark"
               }`}
             >
-              {item.name_hi}
+              सभी
             </Link>
-          );
-        })}
+            {childDistricts.map((district) => {
+              const distSlug = stegaClean(district.slug_en);
+              const isDistCurrent = stegaClean(district.id) === currentRegionId;
+              return (
+                <Link
+                  key={stegaClean(district.id) || distSlug}
+                  href={`/state/${distSlug}`}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                    isDistCurrent
+                      ? "border-accent bg-accent text-[#FAF8F3]"
+                      : "border-rule-strong bg-surface text-ink hover:border-accent hover:text-accent-dark"
+                  }`}
+                >
+                  {district.name_hi}
+                </Link>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
 
       <PaginatedArchiveView

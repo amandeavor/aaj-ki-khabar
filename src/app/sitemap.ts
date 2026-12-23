@@ -32,9 +32,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   const builtinSet = new Set(builtinRoutes.map((r) => r.replace(/^\//, "")));
 
+  const latestArticleTime = articles.reduce<Date | undefined>((latest, item) => {
+    const raw = item.updated_at || item.published_at;
+    if (!raw) return latest;
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return latest;
+    return !latest || d > latest ? d : latest;
+  }, undefined);
+
   const staticRoutes: MetadataRoute.Sitemap = builtinRoutes.map((route) => ({
     url: `${siteBaseUrl}${route}`,
-    lastModified: new Date(),
+    ...(route === "" && latestArticleTime ? { lastModified: latestArticleTime } : {}),
     changeFrequency: route === "" ? "always" : "monthly",
     priority: route === "" ? 1 : 0.4,
   }));
@@ -50,21 +58,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const categoryEntries: MetadataRoute.Sitemap = categories.map((cat) => ({
     url: `${siteBaseUrl}/category/${cat.slug_en}`,
-    lastModified: new Date(),
     changeFrequency: "hourly",
     priority: 0.8,
   }));
 
   const regionEntries: MetadataRoute.Sitemap = regions.map((reg) => ({
     url: `${siteBaseUrl}/state/${reg.slug_en}`,
-    lastModified: new Date(),
     changeFrequency: "hourly",
     priority: 0.8,
   }));
 
   const authorEntries: MetadataRoute.Sitemap = authors.map((author) => ({
     url: `${siteBaseUrl}/author/${author.slug}`,
-    lastModified: new Date(),
     changeFrequency: "weekly",
     priority: 0.6,
   }));

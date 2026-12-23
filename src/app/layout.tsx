@@ -36,7 +36,7 @@ const archivo = Archivo({
 const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
-  style: ["normal", "italic"],
+  style: ["italic"],
   display: "swap",
   variable: "--font-serif-italic",
 });
@@ -48,13 +48,12 @@ export async function generateMetadata(): Promise<Metadata> {
   ]);
 
   const siteName = stegaClean(settings?.site_title_hi) || "ताज़ा समाचार";
-  const tagline = stegaClean(settings?.site_tagline_en) || "Taaza Samachar";
   const defaultTitle =
     stegaClean(settings?.default_seo_title) ||
-    `${siteName} (${tagline}) — ताज़ा हिंदी समाचार, देश, राज्य और विश्लेषण`;
+    "Taaza Samachar — Latest Hindi News, Breaking News, India & World";
   const defaultDescription =
     stegaClean(settings?.default_seo_description) ||
-    "ताज़ा समाचार (tazasamacharlive.com) — भारत, उत्तराखंड, उत्तर प्रदेश, दिल्ली, बिहार, राजनीति, खेल, बिज़नेस और टेक की ताज़ा और तथ्यपरक हिंदी खबरें।";
+    "Taaza Samachar (tazasamacharlive.com) — Latest Hindi news, breaking updates, India, Uttarakhand, UP, Delhi, Bihar, politics, sports, business, and tech.";
   const ogImage = stegaClean(settings?.default_og_image_url);
 
   return {
@@ -83,6 +82,12 @@ export async function generateMetadata(): Promise<Metadata> {
           }
         : {}),
     },
+    twitter: {
+      card: "summary_large_image",
+      title: defaultTitle,
+      description: defaultDescription,
+      ...(ogImage ? { images: [ogImage] } : {}),
+    },
     alternates: {
       canonical: siteBaseUrl,
       types: {
@@ -104,6 +109,7 @@ export default function RootLayout({
       className={`${notoSerifDevanagari.variable} ${mukta.variable} ${archivo.variable} ${instrumentSerif.variable}`}
     >
       <head>
+        <meta name="google" content="notranslate" />
         <script
           dangerouslySetInnerHTML={{
             __html:

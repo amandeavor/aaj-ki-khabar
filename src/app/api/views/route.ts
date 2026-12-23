@@ -1,0 +1,239 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { type NextRequest, NextResponse } from "next/server";
+import {
+  constantTimeMatch,
+  createRateLimiter,
+  getClientIp,
+} from "@/lib/security/rateLimit";
+
+export const dynamic = "force-dynamic";
+
+const SLUG_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9/_-]{0,159}$/;
+const MAX_TITLE_LENGTH = 200;
+const isPostRateLimited = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 60,
+});
+
+function sanitizeTitle(raw: string, fallback: string): string {
+  const cleaned = raw.replace(/[\u0000-\u001F\u007F]/g, " ").trim();
+  const value = cleaned || fallback || "Untitled";
+  return value.slice(0, MAX_TITLE_LENGTH);
+}
+
+interface D1PreparedStatement {
+  bind(...values: unknown[]): D1PreparedStatement;
+  first<T = unknown>(): Promise<T | null>;
+  all<T = unknown>(): Promise<{ results: T[] }>;
+  run(): Promise<unknown>;
+}
+
+interface MinimalD1 {
+  prepare(query: string): D1PreparedStatement;
+  batch(statements: D1PreparedStatement[]): Promise<unknown[]>;
+}
+
+async function getDB(): Promise<{
+  db: MinimalD1 | null;
+  cf?: { city?: string; region?: string; country?: string };
+}> {
+  try {
+    const ctx = await getCloudflareContext({ async: true });
+    const env = ctx.env as { VIEWS_DB?: MinimalD1 } | undefined;
+    const cf = ctx.cf as
+      | { city?: string; region?: string; country?: string }
+      | undefined;
+    return { db: env?.VIEWS_DB ?? null, cf };
+  } catch {
+    return { db: null };
+  }
+}
+
+function formatLocation(
+  request: NextRequest,
+  cf?: { city?: string; region?: string; country?: string }
+): string {
+  const city = cf?.city || request.headers.get("cf-ipcity") || "";
+  const region = cf?.region || request.headers.get("cf-region") || "";
+  const country = cf?.country || request.headers.get("cf-ipcountry") || "";
+
+  if (city && region) return `${city}, ${region}`;
+  if (city && country) return `${city}, ${country}`;
+  if (region && country) return `${region}, ${country}`;
+  if (country) return country;
+  return "Unknown";
+}
+
+export async function GET(request: NextRequest) {
+  const slug = request.nextUrl.searchParams.get("slug")?.trim();
+
+  if (slug && !SLUG_PATTERN.test(slug)) {
+    return NextResponse.json(
+      { error: "Invalid slug" },
+      { status: 400, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
+  // Optional admin token gate for global analytics when VIEWS_ADMIN_TOKEN is configured.
+  // Keeps Studio's ViewsAnalyticsTool working seamlessly when unset.
+  const adminToken = process.env.VIEWS_ADMIN_TOKEN?.trim() || "";
+  if (!slug && adminToken) {
+    const provided =
+      request.headers.get("x-views-token")?.trim() ||
+      request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ||
+      "";
+    if (!constantTimeMatch(provided, adminToken)) {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+  }
+
+  const { db } = await getDB();
+
+  if (!db) {
+    return NextResponse.json(
+      slug ? { slug, views: 0 } : { totalViews: 0, topCities: [], topArticles: [] },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
+  try {
+    if (slug) {
+      const row = await db
+        .prepare("SELECT views FROM article_views WHERE slug = ?")
+        .bind(slug)
+        .first<{ views: number }>();
+      return NextResponse.json(
+        { slug, views: row?.views ?? 0 },
+        { headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    const [totalRow, citiesRes, articlesRes] = await Promise.all([
+      db
+        .prepare("SELECT COALESCE(SUM(views), 0) AS total FROM article_views")
+        .first<{ total: number }>(),
+      db
+        .prepare(
+          "SELECT location, views FROM city_views ORDER BY views DESC LIMIT 50"
+        )
+        .all<{ location: string; views: number }>(),
+      db
+        .prepare(
+          "SELECT slug, title, views, last_viewed_at AS lastViewedAt FROM article_views ORDER BY views DESC LIMIT 100"
+        )
+        .all<{
+          slug: string;
+          title: string;
+          views: number;
+          lastViewedAt: string;
+        }>(),
+    ]);
+
+    return NextResponse.json(
+      {
+        totalViews: totalRow?.total ?? 0,
+        topCities: citiesRes.results ?? [],
+        topArticles: articlesRes.results ?? [],
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (err) {
+    console.error("[API /views] GET error:", err);
+    return NextResponse.json(
+      { error: "Failed to read views" },
+      { status: 500, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const ip = getClientIp(request);
+  if (isPostRateLimited(ip)) {
+    return NextResponse.json(
+      { error: "Too many view requests" },
+      { status: 429, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
+  try {
+    let body: { slug?: unknown; title?: unknown } = {};
+    try {
+      const text = await request.text();
+      if (text) {
+        if (text.length > 2048) {
+          return NextResponse.json(
+            { error: "Payload too large" },
+            { status: 413, headers: { "Cache-Control": "no-store" } }
+          );
+        }
+        body = JSON.parse(text) as { slug?: unknown; title?: unknown };
+      }
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+    }
+
+    const rawSlug =
+      typeof body.slug === "string"
+        ? body.slug
+        : request.nextUrl.searchParams.get("slug") || "";
+    const slug = rawSlug.trim();
+
+    if (!slug || !SLUG_PATTERN.test(slug)) {
+      return NextResponse.json({ error: "Invalid slug" }, { status: 400 });
+    }
+
+    const rawTitle =
+      typeof body.title === "string"
+        ? body.title
+        : request.nextUrl.searchParams.get("title") || "";
+    const title = sanitizeTitle(rawTitle, slug);
+
+    const { db, cf } = await getDB();
+    const location = formatLocation(request, cf);
+
+    if (!db) {
+      return NextResponse.json({ slug, views: 1, location });
+    }
+
+    const now = new Date().toISOString();
+    await db.batch([
+      db
+        .prepare(
+          `INSERT INTO article_views (slug, title, views, last_viewed_at)
+           VALUES (?, ?, 1, ?)
+           ON CONFLICT(slug) DO UPDATE SET
+             title = excluded.title,
+             views = article_views.views + 1,
+             last_viewed_at = excluded.last_viewed_at`
+        )
+        .bind(slug, title, now),
+      db
+        .prepare(
+          `INSERT INTO city_views (location, views)
+           VALUES (?, 1)
+           ON CONFLICT(location) DO UPDATE SET
+             views = city_views.views + 1`
+        )
+        .bind(location),
+    ]);
+
+    const row = await db
+      .prepare("SELECT views FROM article_views WHERE slug = ?")
+      .bind(slug)
+      .first<{ views: number }>();
+
+    return NextResponse.json(
+      { slug, views: row?.views ?? 1, location },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (err) {
+    console.error("[API /views] POST error:", err);
+    return NextResponse.json(
+      { error: "Failed to record view" },
+      { status: 500, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+}

@@ -1,6 +1,7 @@
 import { stegaClean } from "next-sanity";
 import { SITE_CONFIG } from "@/config/site";
 import { toISTIsoString } from "@/lib/hindi";
+import { siteBaseUrl } from "@/lib/sanity/env";
 import type { Article } from "@/types/cms";
 
 interface ArticleJsonLdProps {
@@ -19,11 +20,31 @@ export function ArticleJsonLd({
   const cleanFeaturedUrl = stegaClean(article.featured_image.asset_url);
   const featuredImageAbs = cleanFeaturedUrl.startsWith("http")
     ? cleanFeaturedUrl
-    : `${SITE_CONFIG.baseUrl}${cleanFeaturedUrl.startsWith("/") ? "" : "/"}${cleanFeaturedUrl}`;
+    : `${siteBaseUrl}${cleanFeaturedUrl.startsWith("/") ? "" : "/"}${cleanFeaturedUrl}`;
 
   const logoAbs = publisherLogoUrl?.startsWith("http")
     ? stegaClean(publisherLogoUrl)
-    : `${SITE_CONFIG.baseUrl}${SITE_CONFIG.logoPath}`;
+    : `${siteBaseUrl}${SITE_CONFIG.logoPath}`;
+
+  const keywords = (article.tags ?? [])
+    .map((t) => stegaClean(t.name_hi))
+    .filter(Boolean);
+
+  const authorAvatarRaw = stegaClean(article.author.avatar_url || "");
+  const authorAvatarAbs =
+    authorAvatarRaw && authorAvatarRaw !== "/images/author-placeholder.svg"
+      ? authorAvatarRaw.startsWith("http")
+        ? authorAvatarRaw
+        : `${siteBaseUrl}${authorAvatarRaw.startsWith("/") ? "" : "/"}${authorAvatarRaw}`
+      : "";
+
+  const authorSameAs = [
+    article.author.social_links?.x,
+    article.author.social_links?.linkedin,
+    article.author.social_links?.facebook,
+  ]
+    .map((u) => stegaClean(u || "").trim())
+    .filter(Boolean);
 
   const newsArticle = {
     "@context": "https://schema.org",
@@ -36,6 +57,11 @@ export function ArticleJsonLd({
     description: stegaClean(article.summary_hi),
     articleSection: stegaClean(article.category.name_hi),
     isAccessibleForFree: true,
+    ...(keywords.length > 0 ? { keywords: keywords.join(", ") } : {}),
+    speakable: {
+      "@type": "SpeakableSpecification",
+      cssSelector: ["h1"],
+    },
     image: [
       {
         "@type": "ImageObject",
@@ -49,16 +75,20 @@ export function ArticleJsonLd({
       "@type": "Person",
       name: stegaClean(article.author.name_hi),
       jobTitle: stegaClean(article.author.designation_hi),
-      url: `${SITE_CONFIG.baseUrl}/author/${stegaClean(article.author.slug)}`,
+      url: `${siteBaseUrl}/author/${stegaClean(article.author.slug)}`,
+      ...(authorAvatarAbs ? { image: authorAvatarAbs } : {}),
+      ...(authorSameAs.length > 0 ? { sameAs: authorSameAs } : {}),
     },
     publisher: {
       "@type": "Organization",
       name: stegaClean(publisherName),
-      url: SITE_CONFIG.baseUrl,
+      url: siteBaseUrl,
       logo: {
         "@type": "ImageObject",
         url: logoAbs,
       },
+      publishingPrinciples: `${siteBaseUrl}/editorial-policy`,
+      correctionsPolicy: `${siteBaseUrl}/corrections-policy`,
     },
   };
 
@@ -70,13 +100,13 @@ export function ArticleJsonLd({
         "@type": "ListItem",
         position: 1,
         name: "होम",
-        item: SITE_CONFIG.baseUrl,
+        item: siteBaseUrl,
       },
       {
         "@type": "ListItem",
         position: 2,
         name: stegaClean(article.category.name_hi),
-        item: `${SITE_CONFIG.baseUrl}/category/${stegaClean(article.category.slug_en)}`,
+        item: `${siteBaseUrl}/category/${stegaClean(article.category.slug_en)}`,
       },
       {
         "@type": "ListItem",

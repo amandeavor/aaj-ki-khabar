@@ -1,38 +1,18 @@
-import crypto from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
+import {
+  constantTimeMatch,
+  createRateLimiter,
+  getClientIp,
+} from "@/lib/security/rateLimit";
 import { submitUrlsToIndexNow } from "@/lib/seo/indexnow";
 
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX = 30;
-const requestLogByIp = new Map<string, number[]>();
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const timestamps = (requestLogByIp.get(ip) ?? []).filter(
-    (ts) => now - ts < RATE_LIMIT_WINDOW_MS
-  );
-  if (timestamps.length >= RATE_LIMIT_MAX) {
-    requestLogByIp.set(ip, timestamps);
-    return true;
-  }
-  timestamps.push(now);
-  requestLogByIp.set(ip, timestamps);
-  return false;
-}
-
-function constantTimeMatch(provided: string, expected: string): boolean {
-  if (!provided || !expected) return false;
-  const a = Buffer.from(provided, "utf8");
-  const b = Buffer.from(expected, "utf8");
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
-}
+const isRateLimited = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 30,
+});
 
 export async function POST(req: NextRequest) {
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    "unknown";
+  const ip = getClientIp(req);
 
   if (isRateLimited(ip)) {
     return NextResponse.json(

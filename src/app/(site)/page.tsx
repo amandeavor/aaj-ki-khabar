@@ -30,6 +30,10 @@ export default async function HomePage() {
           "@type": "ImageObject",
           url: siteSettings.site_logo_url || `${siteBaseUrl}/assets/logo-512x512.svg`,
         },
+        publishingPrinciples: `${siteBaseUrl}/editorial-policy`,
+        correctionsPolicy: `${siteBaseUrl}/corrections-policy`,
+        ethicsPolicy: `${siteBaseUrl}/editorial-policy`,
+        actionableFeedbackPolicy: `${siteBaseUrl}/grievance-officer`,
         ...(siteSettings.contact_phone || siteSettings.contact_email
           ? {
               contactPoint: {
@@ -50,11 +54,15 @@ export default async function HomePage() {
       {
         "@type": "WebSite",
         name: stegaClean(siteSettings.site_title_hi),
+        alternateName: stegaClean(siteSettings.site_tagline_en),
         url: siteBaseUrl,
         inLanguage: "hi",
         potentialAction: {
           "@type": "SearchAction",
-          target: `${siteBaseUrl}/search?q={search_term_string}`,
+          target: {
+            "@type": "EntryPoint",
+            urlTemplate: `${siteBaseUrl}/search?q={search_term_string}`,
+          },
           "query-input": "required name=search_term_string",
         },
       },
