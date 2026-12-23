@@ -25,8 +25,7 @@ export const sanityClient = isSanityConfigured
       projectId: sanityProjectId,
       dataset: sanityDataset,
       apiVersion: sanityApiVersion,
-      useCdn: false,
-      token: sanityReadToken || undefined,
+      useCdn: true,
       perspective: "published",
       stega: {
         enabled: false,
