@@ -50,7 +50,7 @@ export function HeroCluster({
           </h2>
         </div>
 
-        <nav aria-label="होमपेज के अनुभाग" className="flex items-center gap-5">
+        <nav aria-label="होमपेज के अनुभाग" className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {showLatestWire && headlines.length > 0 ? (
             <a
               href="#latest-wire"
@@ -94,8 +94,17 @@ export function HeroCluster({
       {/* Breathable 3-column secondary leads row */}
       {secondaryLeads.length > 0 ? (
         <div className="grid gap-5 border-t border-rule pt-6 sm:grid-cols-2 lg:grid-cols-3">
-          {secondaryLeads.map((article) => (
-            <SecondaryLeadCard key={article.id} article={article} />
+          {secondaryLeads.map((article, idx) => (
+            <div
+              key={article.id}
+              className={
+                secondaryLeads.length === 3 && idx === 0
+                  ? "sm:col-span-2 lg:col-span-1"
+                  : undefined
+              }
+            >
+              <SecondaryLeadCard article={article} />
+            </div>
           ))}
         </div>
       ) : null}

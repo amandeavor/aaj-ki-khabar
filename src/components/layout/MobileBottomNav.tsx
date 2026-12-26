@@ -67,7 +67,7 @@ export function MobileBottomNav({ items = [] }: { items?: NavMenuItem[] }) {
                   href={cleanHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex min-h-[56px] flex-col items-center justify-center gap-1 py-1.5 text-[12px] font-bold tracking-wide text-ink transition-colors hover:bg-panel/70 hover:text-accent focus-visible:-outline-offset-3"
+                  className="flex min-h-[56px] flex-col items-center justify-center gap-1 py-1.5 text-[12px] font-bold tracking-wide text-ink transition-[colors,transform] duration-150 ease-[var(--ease-out)] hover:bg-panel/70 hover:text-accent active:scale-[0.96] focus-visible:-outline-offset-3"
                 >
                   <Icon className="size-4 shrink-0" aria-hidden="true" />
                   <span className="truncate max-w-full px-1">{tab.label_hi}</span>
@@ -76,7 +76,7 @@ export function MobileBottomNav({ items = [] }: { items?: NavMenuItem[] }) {
                 <Link
                   href={cleanHref}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-[56px] flex-col items-center justify-center gap-1 py-1.5 text-[12px] font-bold tracking-wide transition-colors focus-visible:-outline-offset-3 ${
+                  className={`flex min-h-[56px] flex-col items-center justify-center gap-1 py-1.5 text-[12px] font-bold tracking-wide transition-[colors,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.96] focus-visible:-outline-offset-3 ${
                     active
                       ? "bg-accent text-on-accent"
                       : "text-ink hover:bg-panel/70 hover:text-accent"

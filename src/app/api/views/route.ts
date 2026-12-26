@@ -1,4 +1,3 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { type NextRequest, NextResponse } from "next/server";
 import {
   constantTimeMatch,
@@ -37,7 +36,11 @@ async function getDB(): Promise<{
   db: MinimalD1 | null;
   cf?: { city?: string; region?: string; country?: string };
 }> {
+  if (process.env.VERCEL) {
+    return { db: null };
+  }
   try {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
     const ctx = await getCloudflareContext({ async: true });
     const env = ctx.env as { VIEWS_DB?: MinimalD1 } | undefined;
     const cf = ctx.cf as
@@ -53,9 +56,21 @@ function formatLocation(
   request: NextRequest,
   cf?: { city?: string; region?: string; country?: string }
 ): string {
-  const city = cf?.city || request.headers.get("cf-ipcity") || "";
-  const region = cf?.region || request.headers.get("cf-region") || "";
-  const country = cf?.country || request.headers.get("cf-ipcountry") || "";
+  const city =
+    cf?.city ||
+    request.headers.get("cf-ipcity") ||
+    request.headers.get("x-vercel-ip-city") ||
+    "";
+  const region =
+    cf?.region ||
+    request.headers.get("cf-region") ||
+    request.headers.get("x-vercel-ip-country-region") ||
+    "";
+  const country =
+    cf?.country ||
+    request.headers.get("cf-ipcountry") ||
+    request.headers.get("x-vercel-ip-country") ||
+    "";
 
   if (city && region) return `${city}, ${region}`;
   if (city && country) return `${city}, ${country}`;

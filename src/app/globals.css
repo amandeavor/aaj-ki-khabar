@@ -9,6 +9,8 @@
   --font-display: var(--font-archivo), sans-serif;
   --font-brand: var(--font-archivo), var(--font-body-hi), sans-serif;
 
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
   --color-canvas: #F1EDE6;
   --color-surface: #FAF7F3;
   --color-panel: #EEE7DC;
@@ -192,6 +194,7 @@
     font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
     font-feature-settings: "case", "tnum";
   }
 

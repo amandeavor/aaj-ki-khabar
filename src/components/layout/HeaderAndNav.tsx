@@ -66,7 +66,7 @@ export function HeaderAndNav({
             aria-expanded={drawerOpen}
             aria-controls="mobile-nav-drawer"
             aria-label={drawerOpen ? "मोबाइल मेनू बंद करें" : "मोबाइल मेनू खोलें"}
-            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-rule bg-panel/60 text-ink transition-colors hover:border-accent/55 hover:bg-panel sm:size-10 md:hidden"
+            className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-rule bg-panel/60 text-ink transition-[colors,transform] duration-150 ease-[var(--ease-out)] hover:border-accent/55 hover:bg-panel active:scale-[0.95] md:hidden"
           >
             {drawerOpen ? (
               <X className="size-4" aria-hidden="true" />
@@ -102,7 +102,7 @@ export function HeaderAndNav({
                         href={cleanHref}
                         aria-current={pathname === cleanHref ? "page" : undefined}
                         onClick={() => setDrawerOpen(false)}
-                        className={`block rounded-xl border px-3.5 py-2.5 transition-colors ${
+                        className={`block rounded-xl border px-3.5 py-2.5 transition-[colors,transform] duration-150 active:scale-[0.98] ${
                           isActive(item)
                             ? "border-accent bg-accent text-on-accent"
                             : "border-rule bg-panel/45 text-ink hover:border-accent/55"
