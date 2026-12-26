@@ -199,20 +199,6 @@ export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
           <p>
             © 2026 {siteSettings.site_tagline_en}. All rights reserved.
           </p>
-          <div className="flex flex-wrap gap-5 text-[12px] font-medium">
-            <Link
-              href="/news-sitemap.xml"
-              className="hover:text-[#F5F5F5] hover:underline underline-offset-4"
-            >
-              News Sitemap
-            </Link>
-            <Link
-              href="/sitemap.xml"
-              className="hover:text-[#F5F5F5] hover:underline underline-offset-4"
-            >
-              Archive Sitemap
-            </Link>
-          </div>
         </div>
       </div>
     </footer>

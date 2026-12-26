@@ -1,17 +1,18 @@
 "use client";
 
-import { ArrowRight, Radio } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Radio } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { BreakingTicker as BreakingTickerType } from "@/types/cms";
 
 interface BreakingTickerProps {
-  ticker: BreakingTickerType | null;
+  tickers?: BreakingTickerType[];
+  ticker?: BreakingTickerType | null;
   nowMs?: number;
 }
 
 function isTickerCurrentlyActive(
-  ticker: BreakingTickerType | null,
+  ticker: BreakingTickerType | null | undefined,
   referenceMs: number
 ): boolean {
   if (!ticker || !ticker.is_breaking) return false;
@@ -22,37 +23,46 @@ function isTickerCurrentlyActive(
 }
 
 /**
- * Breaking news dispatch bar with automatic client-side expiry
- * and live sync so open tabs and cached pages clear promptly at expiry or end.
+ * Breaking news dispatch bar supporting multiple active breaking items,
+ * automatic rotation every 4.5s, client-side expiry, and live background sync.
  */
 export function BreakingTicker({
+  tickers: initialTickers,
   ticker: initialTicker,
   nowMs: initialNowMs = 0,
 }: BreakingTickerProps) {
+  const fallbackList = useMemo(
+    () =>
+      initialTickers && initialTickers.length > 0
+        ? initialTickers
+        : initialTicker
+          ? [initialTicker]
+          : [],
+    [initialTickers, initialTicker]
+  );
+
   const [liveState, setLiveState] = useState<{
-    ticker: BreakingTickerType | null;
+    tickers: BreakingTickerType[];
     nowMs: number;
   } | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
 
-  const activeTicker = liveState ? liveState.ticker : initialTicker;
+  const rawTickers = liveState ? liveState.tickers : fallbackList;
   const referenceMs = liveState ? liveState.nowMs : initialNowMs;
 
-  // Automatically hide the bar the instant expires_at passes in open tabs
+  const activeTickers = useMemo(
+    () => rawTickers.filter((t) => isTickerCurrentlyActive(t, referenceMs)),
+    [rawTickers, referenceMs]
+  );
+
+  // Rotate through multiple breaking items every 4.5 seconds
   useEffect(() => {
-    if (!activeTicker || !activeTicker.is_breaking || !activeTicker.expires_at) {
-      return;
-    }
-    const expiresAtMs = new Date(activeTicker.expires_at).getTime();
-    if (Number.isNaN(expiresAtMs)) return;
-
-    const remainingMs = Math.max(0, expiresAtMs - Date.now());
-    const delay = Math.min(remainingMs, 2_000_000_000);
-    const timer = window.setTimeout(() => {
-      setLiveState({ ticker: activeTicker, nowMs: Date.now() });
-    }, delay);
-
-    return () => window.clearTimeout(timer);
-  }, [activeTicker]);
+    if (activeTickers.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % activeTickers.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [activeTickers.length]);
 
   // Lightweight background sync on tab focus or every 15s
   useEffect(() => {
@@ -62,9 +72,17 @@ export function BreakingTicker({
       try {
         const res = await fetch("/api/breaking", { cache: "no-store" });
         if (!res.ok) return;
-        const data = (await res.json()) as { ticker?: BreakingTickerType | null };
+        const data = (await res.json()) as {
+          tickers?: BreakingTickerType[];
+          ticker?: BreakingTickerType | null;
+        };
         if (cancelled) return;
-        setLiveState({ ticker: data.ticker ?? null, nowMs: Date.now() });
+        const nextList = Array.isArray(data.tickers)
+          ? data.tickers
+          : data.ticker
+            ? [data.ticker]
+            : [];
+        setLiveState({ tickers: nextList, nowMs: Date.now() });
       } catch {
         // Ignore transient network errors
       }
@@ -90,10 +108,12 @@ export function BreakingTicker({
     };
   }, []);
 
-  if (!activeTicker || !isTickerCurrentlyActive(activeTicker, referenceMs)) {
+  if (activeTickers.length === 0) {
     return null;
   }
 
+  const safeIndex = activeIndex % activeTickers.length;
+  const activeTicker = activeTickers[safeIndex];
   const headline =
     activeTicker.text_hi.replace(/^ब्रेकिंग न्यूज़\s*:\s*/u, "") ||
     activeTicker.text_hi;
@@ -108,7 +128,7 @@ export function BreakingTicker({
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[13px] font-bold tracking-wide text-on-accent">
           <Radio className="size-3.5 shrink-0" aria-hidden="true" />
           <span>ब्रेकिंग</span>
-        </span>
+        </span>{" "}
 
         {activeTicker.linked_article_url ? (
           <Link
@@ -122,10 +142,40 @@ export function BreakingTicker({
             />
           </Link>
         ) : (
-          <p className="min-w-0 text-[14px] font-semibold leading-snug text-ink sm:text-[15px]">
+          <p className="min-w-0 flex-1 text-[14px] font-semibold leading-snug text-ink sm:text-[15px]">
             {headline}
           </p>
         )}
+
+        {activeTickers.length > 1 ? (
+          <div className="flex shrink-0 items-center gap-1 border-l border-rule pl-2">
+            <button
+              type="button"
+              aria-label="पिछली ब्रेकिंग खबर"
+              onClick={() =>
+                setActiveIndex(
+                  (safeIndex - 1 + activeTickers.length) % activeTickers.length
+                )
+              }
+              className="rounded p-1 text-muted hover:bg-panel hover:text-ink"
+            >
+              <ChevronLeft className="size-3.5" />
+            </button>
+            <span className="meta-mono text-[10px] text-muted">
+              {safeIndex + 1}/{activeTickers.length}
+            </span>
+            <button
+              type="button"
+              aria-label="अगली ब्रेकिंग खबर"
+              onClick={() =>
+                setActiveIndex((safeIndex + 1) % activeTickers.length)
+              }
+              className="rounded p-1 text-muted hover:bg-panel hover:text-ink"
+            >
+              <ChevronRight className="size-3.5" />
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );

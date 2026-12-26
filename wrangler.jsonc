@@ -1,10 +1,15 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "aaj-ki-khabar",
+  "name": "tazakhabar",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-01",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public", "no_handle_cross_request_promise_resolution"],
+  "workers_dev": true,
   "upload_source_maps": true,
+  "routes": [
+    { "pattern": "tazasamacharlive.com", "custom_domain": true },
+    { "pattern": "www.tazasamacharlive.com", "custom_domain": true }
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -15,13 +20,20 @@
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",
-      "service": "aaj-ki-khabar"
+      "service": "tazakhabar"
     }
   ],
   "kv_namespaces": [
     {
       "binding": "NEXT_INC_CACHE_KV",
       "id": "b308c23b0bbe49c187e036c99b5f3eaf"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "VIEWS_DB",
+      "database_name": "tazakhabar-views",
+      "database_id": "190436a9-8a0f-4f48-ad5d-f2de74a51e60"
     }
   ],
   "durable_objects": {
@@ -43,6 +55,9 @@
     }
   ],
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
   }
 }

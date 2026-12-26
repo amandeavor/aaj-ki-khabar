@@ -88,12 +88,14 @@ const portableTextComponents: PortableTextComponents = {
   types: {
     image: ({ value }: { value: InlineImageBlock }) => (
       <figure className="overflow-hidden rounded-xl border border-rule bg-panel">
-        <div className="aspect-video w-full overflow-hidden">
+        <div className="w-full overflow-hidden bg-panel">
           <NewsImage
             src={value.asset_url || "/images/news-placeholder.svg"}
             alt={value.alt_text_hi || "समाचार चित्र"}
             width={960}
             height={540}
+            sizes="(max-width: 920px) 100vw, 700px"
+            className="mx-auto h-auto max-h-[80vh] w-full object-contain"
           />
         </div>
         {value.caption_hi || value.credit ? (

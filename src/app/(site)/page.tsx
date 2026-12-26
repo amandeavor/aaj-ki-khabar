@@ -10,7 +10,7 @@ import { getHomepageData } from "@/lib/cms/repository";
 import { formatRelativeHindi } from "@/lib/hindi";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
-export const revalidate = 15;
+export const revalidate = 300;
 
 export default async function HomePage() {
   const data = await getHomepageData();

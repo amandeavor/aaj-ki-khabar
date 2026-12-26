@@ -352,7 +352,9 @@ export function generateHinglishSlug(
     .replace(/-{2,}/g, "-")
     .replace(/^-+|-+$/g, "");
 
-  const baseSlug = transliterated.slice(0, 90).replace(/-+$/g, "") || "khabar";
+  const words = transliterated.split("-").filter(Boolean);
+  const baseSlug =
+    words.slice(0, 5).join("-").slice(0, 60).replace(/-+$/g, "") || "khabar";
 
   if (!existingSlugs) {
     return baseSlug;

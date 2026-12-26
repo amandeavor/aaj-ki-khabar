@@ -5,6 +5,7 @@ import { stegaClean } from "next-sanity";
 import { ArticleReadTracker } from "@/components/analytics/ArticleReadTracker";
 import { ArticleBody } from "@/components/article/ArticleBody";
 import { ArticleShareBar } from "@/components/article/ArticleShareBar";
+import { ArticleViewTracker } from "@/components/article/ArticleViewTracker";
 import { PostArticleFooter } from "@/components/article/PostArticleFooter";
 import { ReadingProgressBar } from "@/components/article/ReadingProgressBar";
 import { ArticleJsonLd } from "@/components/seo/ArticleJsonLd";
@@ -244,7 +245,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
 
             <div className="grid gap-2 border-y border-rule py-3 text-[13px] text-muted sm:grid-cols-2">
               <div className="flex items-center gap-2">
-                <span className="meta-mono text-[10px] text-muted">BY</span>
+                <span className="meta-mono text-[10px] text-muted">BY</span>{" "}
                 <Link
                   href={`/author/${stegaClean(article.author.slug)}`}
                   className="font-bold text-ink underline decoration-rule-strong underline-offset-4 hover:text-accent-dark"
@@ -268,13 +269,17 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                     </time>
                   </span>
                 ) : null}
+                <ArticleViewTracker
+                  slug={stegaClean(article.slug_en)}
+                  title={stegaClean(article.title_hi)}
+                />
               </div>
             </div>
           </header>
 
           {!(article.is_breaking_bulletin && !hasPhoto) ? (
             <figure className="overflow-hidden rounded-xl border border-rule bg-panel">
-              <div className="aspect-video w-full overflow-hidden bg-panel">
+              <div className="w-full overflow-hidden bg-panel">
                 <NewsImage
                   src={article.featured_image.asset_url}
                   alt={article.featured_image.alt_text_hi}
@@ -282,6 +287,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
                   height={675}
                   priority
                   sizes="(max-width: 920px) 100vw, 740px"
+                  className="mx-auto h-auto max-h-[80vh] w-full object-contain"
                 />
               </div>
               {article.featured_image.caption_hi || article.featured_image.credit ? (

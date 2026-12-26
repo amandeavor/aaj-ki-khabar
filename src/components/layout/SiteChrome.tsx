@@ -3,7 +3,7 @@ import { Footer } from "@/components/layout/Footer";
 import { HeaderAndNav } from "@/components/layout/HeaderAndNav";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import {
-  getBreakingTicker,
+  getBreakingTickers,
   getSiteSettings,
 } from "@/lib/cms/repository";
 
@@ -12,8 +12,8 @@ export async function SiteChrome({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [ticker, siteSettings] = await Promise.all([
-    getBreakingTicker(),
+  const [tickers, siteSettings] = await Promise.all([
+    getBreakingTickers(),
     getSiteSettings(),
   ]);
   const now = new Date();
@@ -32,7 +32,7 @@ export async function SiteChrome({
         siteLogoUrl={siteSettings.site_logo_url}
         menuItems={siteSettings.header_menu_items}
       />
-      <BreakingTicker ticker={ticker} nowMs={now.getTime()} />
+      <BreakingTicker tickers={tickers} nowMs={now.getTime()} />
       <div id="main-content" tabIndex={-1} className="site-shell py-6 md:py-9">
         {children}
       </div>

@@ -4,7 +4,6 @@ import { AddIcon } from "@sanity/icons/Add";
 import { ArchiveIcon } from "@sanity/icons/Archive";
 import { BoltIcon } from "@sanity/icons/Bolt";
 import { ControlsIcon } from "@sanity/icons/Controls";
-import { DocumentIcon } from "@sanity/icons/Document";
 import { DocumentsIcon } from "@sanity/icons/Documents";
 import { EditIcon } from "@sanity/icons/Edit";
 import { EyeOpenIcon } from "@sanity/icons/EyeOpen";
@@ -87,7 +86,7 @@ const DASHBOARD_OVERVIEW_QUERY = /* groq */ `{
     "categoryName": category_id->name_hi,
     "regionName": region_id->name_hi
   },
-  "tickers": *[_type == "breakingTicker" && !(_id in path("drafts.**")) && (status == "active" || is_breaking == true) && (!defined(expires_at) || expires_at > now())] | order(_updatedAt desc)[0...1] {
+  "tickers": *[_type == "breakingTicker" && !(_id in path("drafts.**")) && (status == "active" || is_breaking == true) && (!defined(expires_at) || expires_at > now())] | order(_updatedAt desc)[0...10] {
     _id,
     text_hi,
     "linked_title": linked_article_id->title_hi,
@@ -114,7 +113,7 @@ export function NewsroomDashboard() {
   } | null>(null);
 
   const [rawArticles, setRawArticles] = useState<DashboardArticle[]>([]);
-  const [activeTicker, setActiveTicker] = useState<ActiveTicker | null>(null);
+  const [activeTickers, setActiveTickers] = useState<ActiveTicker[]>([]);
   const [pageCount, setPageCount] = useState(0);
   const [loadedAtMs, setLoadedAtMs] = useState(0);
 
@@ -131,7 +130,7 @@ export function NewsroomDashboard() {
     }>(DASHBOARD_OVERVIEW_QUERY);
 
     setRawArticles(data?.articles ?? []);
-    setActiveTicker(data?.tickers?.[0] ?? null);
+    setActiveTickers(data?.tickers ?? []);
     setPageCount(data?.pageCount ?? 0);
     setLoadedAtMs(Date.now());
   }, [client]);
@@ -163,7 +162,7 @@ export function NewsroomDashboard() {
       .then((data) => {
         if (!active) return;
         setRawArticles(data?.articles ?? []);
-        setActiveTicker(data?.tickers?.[0] ?? null);
+        setActiveTickers(data?.tickers ?? []);
         setPageCount(data?.pageCount ?? 0);
         setLoadedAtMs(Date.now());
         setLoading(false);
@@ -441,9 +440,9 @@ export function NewsroomDashboard() {
           <Grid gridTemplateColumns={[1, 2, 4]} gap={4}>
             <Card padding={4} radius={2} border shadow={1}>
               <Stack gap={3}>
-                <Heading size={1}>Write &amp; Preview</Heading>
+                <Heading size={1}>1. Write News (नई खबर)</Heading>
                 <Text muted size={1}>
-                  Start a new draft story. Drafts stay private until published.
+                  Add headline, cover photo, and extra photos inside the story body.
                 </Text>
                 <Box>
                   <Button
@@ -456,53 +455,31 @@ export function NewsroomDashboard() {
               </Stack>
             </Card>
 
-            <Card padding={4} radius={2} border shadow={1}>
-              <Stack gap={3}>
-                <Heading size={1}>Homepage &amp; Menus</Heading>
-                <Text muted size={1}>
-                  Reorder sections, pin headlines, edit menus, logo &amp; SEO.
-                </Text>
-                <Box>
-                  <Button
-                    mode="ghost"
-                    icon={ControlsIcon}
-                    text="Edit Homepage"
-                    onClick={() =>
-                      router.navigateIntent("edit", {
-                        id: "siteSettings",
-                        type: "siteSettings",
-                      })
-                    }
-                  />
-                </Box>
-              </Stack>
-            </Card>
-
             <Card
               padding={4}
               radius={2}
               border
               shadow={1}
-              tone={activeTicker ? "critical" : "default"}
+              tone={activeTickers.length > 0 ? "critical" : "default"}
             >
               <Stack gap={3}>
                 <Flex align="center" justify="space-between" gap={2}>
-                  <Heading size={1}>Breaking News</Heading>
-                  <Badge tone={activeTicker ? "critical" : "default"}>
-                    {activeTicker ? "LIVE" : "OFF"}
+                  <Heading size={1}>2. Breaking News</Heading>
+                  <Badge tone={activeTickers.length > 0 ? "critical" : "default"}>
+                    {activeTickers.length > 0 ? `${activeTickers.length} LIVE` : "OFF"}
                   </Badge>
                 </Flex>
                 <Text muted size={1} textOverflow="ellipsis">
-                  {activeTicker
-                    ? activeTicker.text_hi || activeTicker.linked_title || "Active alert"
-                    : "No active breaking alert right now."}
+                  {activeTickers.length > 0
+                    ? `${activeTickers.length} active alert(s) rotating on site.`
+                    : "Add 1 or more breaking headlines."}
                 </Text>
                 <Box>
                   <Button
                     mode="ghost"
-                    tone={activeTicker ? "critical" : "default"}
+                    tone={activeTickers.length > 0 ? "critical" : "default"}
                     icon={BoltIcon}
-                    text={activeTicker ? "Manage / End Alert" : "Post Alert"}
+                    text="Add / Manage Breaking"
                     onClick={() =>
                       router.navigateUrl({ path: "/studio/breaking-news" })
                     }
@@ -513,17 +490,39 @@ export function NewsroomDashboard() {
 
             <Card padding={4} radius={2} border shadow={1}>
               <Stack gap={3}>
-                <Heading size={1}>Pages &amp; Policies</Heading>
+                <Heading size={1}>3. Views &amp; Cities</Heading>
                 <Text muted size={1}>
-                  Edit About, Contact, Grievance Officer, policies ({pageCount} CMS pages).
+                  Check how many readers viewed each story and from which cities.
                 </Text>
                 <Box>
                   <Button
                     mode="ghost"
-                    icon={DocumentIcon}
-                    text="Manage Pages"
+                    icon={EyeOpenIcon}
+                    text="View Stats"
                     onClick={() =>
-                      router.navigateUrl({ path: "/studio/content/pages" })
+                      router.navigateUrl({ path: "/studio/views-analytics" })
+                    }
+                  />
+                </Box>
+              </Stack>
+            </Card>
+
+            <Card padding={4} radius={2} border shadow={1}>
+              <Stack gap={3}>
+                <Heading size={1}>4. Homepage &amp; Menus</Heading>
+                <Text muted size={1}>
+                  Reorder sections, pin headlines, edit menus &amp; logo ({pageCount} pages).
+                </Text>
+                <Box>
+                  <Button
+                    mode="ghost"
+                    icon={ControlsIcon}
+                    text="Edit Settings"
+                    onClick={() =>
+                      router.navigateIntent("edit", {
+                        id: "siteSettings",
+                        type: "siteSettings",
+                      })
                     }
                   />
                 </Box>

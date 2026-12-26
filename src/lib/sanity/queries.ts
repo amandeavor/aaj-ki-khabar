@@ -187,7 +187,7 @@ export const SITE_SETTINGS_QUERY = defineQuery(/* groq */ `
 
 export const BREAKING_TICKER_QUERY = defineQuery(/* groq */ `{
   "show_breaking_ticker": coalesce(*[_id == "siteSettings"][0].show_breaking_ticker, true),
-  "ticker": *[_type == "breakingTicker" && coalesce(status, select(is_breaking == true => "active", "ended")) == "active" && is_breaking == true && (!defined(expires_at) || expires_at > now())] | order(coalesce(started_at, _updatedAt) desc, priority asc)[0] {
+  "tickers": *[_type == "breakingTicker" && coalesce(status, select(is_breaking == true => "active", "ended")) == "active" && is_breaking == true && (!defined(expires_at) || expires_at > now())] | order(coalesce(started_at, _updatedAt) desc, priority asc)[0...10] {
     "id": _id,
     text_hi,
     "source_mode": coalesce(source_mode, select(defined(linked_article_id) => "story", "standalone")),
@@ -237,7 +237,7 @@ function buildHomepageQuery(articleFilter: string) {
     },
     "regions": *[_type == "categoryOrRegion" && kind == "region"] | order(display_order asc, name_hi asc) {
       ${categoryProjection},
-      "articles": *[${articleFilter} && region_id._ref == ^._id] | ${ARTICLE_ORDER}[0...6] {
+      "articles": *[${articleFilter} && (region_id._ref == ^._id || region_id->parent_id._ref == ^._id)] | ${ARTICLE_ORDER}[0...6] {
         ${articleSummaryProjection}
       }
     },
@@ -293,8 +293,8 @@ export const ARTICLES_BY_REGION_QUERY = defineQuery(/* groq */ `{
   "region": *[_type == "categoryOrRegion" && kind == "region" && slug_en.current == $slug][0] {
     ${categoryProjection}
   },
-  "total": count(*[${PUBLIC_ARTICLE_FILTER} && region_id->slug_en.current == $slug]),
-  "items": *[${PUBLIC_ARTICLE_FILTER} && region_id->slug_en.current == $slug] | ${ARTICLE_ORDER}[$start...$end] {
+  "total": count(*[${PUBLIC_ARTICLE_FILTER} && (region_id->slug_en.current == $slug || region_id->parent_id->slug_en.current == $slug)]),
+  "items": *[${PUBLIC_ARTICLE_FILTER} && (region_id->slug_en.current == $slug || region_id->parent_id->slug_en.current == $slug)] | ${ARTICLE_ORDER}[$start...$end] {
     ${articleSummaryProjection}
   }
 }`);

@@ -1,17 +1,21 @@
 import { NextResponse } from "next/server";
-import { getBreakingTicker } from "@/lib/cms/repository";
+import { getBreakingTickers } from "@/lib/cms/repository";
 
-export const revalidate = 10;
+export const revalidate = 60;
 
 export async function GET() {
   try {
-    const ticker = await getBreakingTicker();
+    const tickers = await getBreakingTickers();
     return NextResponse.json(
-      { ticker, checkedAt: new Date().toISOString() },
+      {
+        tickers,
+        ticker: tickers[0] ?? null,
+        checkedAt: new Date().toISOString(),
+      },
       {
         status: 200,
         headers: {
-          "Cache-Control": "public, s-maxage=10, must-revalidate",
+          "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
         },
       }
     );

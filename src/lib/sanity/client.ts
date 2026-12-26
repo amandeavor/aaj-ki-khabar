@@ -71,7 +71,7 @@ export async function isDraftPreviewActive(): Promise<boolean> {
 export async function sanityFetch<T>({
   query,
   params = {},
-  revalidate = 15,
+  revalidate = 300,
   tags = [],
   stega = true,
   allowPreview = true,
@@ -103,6 +103,7 @@ export async function sanityFetch<T>({
 
   return sanityClient.fetch<T>(query, params, {
     cache: effectiveRevalidate === 0 ? "no-store" : undefined,
+    signal: AbortSignal.timeout(8000),
     next: {
       revalidate: effectiveRevalidate,
       tags,

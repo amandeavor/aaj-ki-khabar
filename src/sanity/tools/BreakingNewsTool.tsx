@@ -161,8 +161,8 @@ export function BreakingNewsTool() {
     };
   }, [client]);
 
-  const activeTicker = useMemo(() => {
-    return tickers.find((t) => {
+  const activeTickers = useMemo(() => {
+    return tickers.filter((t) => {
       const isActiveState = t.status ? t.status === "active" : Boolean(t.is_breaking);
       if (!isActiveState || !t.is_breaking) return false;
       if (!t.expires_at) return true;
@@ -198,22 +198,7 @@ export function BreakingNewsTool() {
     setSubmitting(true);
     try {
       const nowIso = new Date().toISOString();
-      const tx = client.transaction();
-
-      for (const t of tickers) {
-        const wasActive = t.status ? t.status === "active" : Boolean(t.is_breaking);
-        if (wasActive || t.is_breaking) {
-          tx.patch(t._id, (p) =>
-            p.set({
-              status: "superseded",
-              is_breaking: false,
-              ended_at: nowIso,
-            })
-          );
-        }
-      }
-
-      tx.create({
+      await client.create({
         _type: "breakingTicker",
         source_mode: mode,
         text_hi: headline.trim() || undefined,
@@ -232,10 +217,9 @@ export function BreakingNewsTool() {
         priority: 1,
       });
 
-      await tx.commit();
       setHeadline("");
       setStatusMsg(
-        "Breaking alert published. Any previous active alert has been superseded; the website updates via webhook."
+        "Breaking alert added! All active alerts rotate automatically on the website."
       );
       await loadData();
     } catch (err) {
@@ -247,14 +231,13 @@ export function BreakingNewsTool() {
     }
   }
 
-  async function handleEndActiveAlert() {
-    if (!activeTicker) return;
+  async function handleEndAlert(id: string) {
     setSubmitting(true);
     setError(null);
     setStatusMsg(null);
     try {
       await client
-        .patch(activeTicker._id)
+        .patch(id)
         .set({
           status: "ended",
           is_breaking: false,
@@ -276,9 +259,9 @@ export function BreakingNewsTool() {
         <Stack gap={5}>
           <Flex align="center" justify="space-between" gap={3} wrap="wrap">
             <Stack gap={2}>
-              <Heading size={3}>Breaking News Alert</Heading>
+              <Heading size={3}>Breaking News Alerts</Heading>
               <Text muted size={2}>
-                Keep one active sitewide alert. Replacing it supersedes the previous alert; ending or expiring clears the bar.
+                Add one or more breaking headlines. All active alerts rotate automatically on the website until ended or expired.
               </Text>
             </Stack>
             <Button
@@ -305,43 +288,48 @@ export function BreakingNewsTool() {
             padding={4}
             radius={2}
             border
-            tone={activeTicker ? "critical" : "default"}
+            tone={activeTickers.length > 0 ? "critical" : "default"}
           >
             <Stack gap={3}>
               <Flex align="center" justify="space-between" gap={3} wrap="wrap">
                 <Flex align="center" gap={2}>
                   <BoltIcon />
-                  <Heading size={1}>Current Sitewide Alert</Heading>
-                  <Badge tone={activeTicker ? "critical" : "default"}>
-                    {activeTicker ? "LIVE" : "NONE ACTIVE"}
+                  <Heading size={1}>Live Breaking Alerts ({activeTickers.length})</Heading>
+                  <Badge tone={activeTickers.length > 0 ? "critical" : "default"}>
+                    {activeTickers.length > 0 ? `${activeTickers.length} LIVE` : "NONE ACTIVE"}
                   </Badge>
                 </Flex>
-
-                {activeTicker ? (
-                  <Button
-                    tone="critical"
-                    mode="ghost"
-                    icon={CloseCircleIcon}
-                    disabled={submitting}
-                    text="End Alert Now"
-                    onClick={() => void handleEndActiveAlert()}
-                  />
-                ) : null}
               </Flex>
 
               {loading ? (
                 <Spinner />
-              ) : activeTicker ? (
-                <Stack gap={2}>
-                  <Text size={2} weight="semibold">
-                    {activeTicker.text_hi || activeTicker.linked_title || "Linked story"}
-                  </Text>
-                  <Text size={1} muted>
-                    Ends automatically: {formatIstDisplay(activeTicker.expires_at)}
-                    {activeTicker.linked_article_id
-                      ? " • Linked to live story"
-                      : " • Standalone text"}
-                  </Text>
+              ) : activeTickers.length > 0 ? (
+                <Stack gap={3}>
+                  {activeTickers.map((item) => (
+                    <Card key={item._id} padding={3} radius={2} border>
+                      <Flex align="center" justify="space-between" gap={3} wrap="wrap">
+                        <Stack gap={1} style={{ flex: 1 }}>
+                          <Text size={2} weight="semibold">
+                            {item.text_hi || item.linked_title || "Linked story"}
+                          </Text>
+                          <Text size={1} muted>
+                            Ends automatically: {formatIstDisplay(item.expires_at)}
+                            {item.linked_article_id
+                              ? " • Linked to live story"
+                              : " • Standalone text"}
+                          </Text>
+                        </Stack>
+                        <Button
+                          tone="critical"
+                          mode="ghost"
+                          icon={CloseCircleIcon}
+                          disabled={submitting}
+                          text="End"
+                          onClick={() => void handleEndAlert(item._id)}
+                        />
+                      </Flex>
+                    </Card>
+                  ))}
                 </Stack>
               ) : (
                 <Text size={2} muted>
@@ -354,7 +342,7 @@ export function BreakingNewsTool() {
           <Card padding={4} radius={2} border shadow={1}>
             <Stack gap={4}>
               <Heading size={1}>
-                {activeTicker ? "Replace Current Alert" : "Publish New Breaking Alert"}
+                {activeTickers.length > 0 ? "Add Another Breaking Alert" : "Publish New Breaking Alert"}
               </Heading>
 
               <Flex gap={4} wrap="wrap">
@@ -466,8 +454,8 @@ export function BreakingNewsTool() {
                   text={
                     submitting
                       ? "Publishing…"
-                      : activeTicker
-                        ? "Publish & Replace Active Alert"
+                      : activeTickers.length > 0
+                        ? "Add Breaking Alert"
                         : "Publish Breaking Alert"
                   }
                   onClick={() => void handlePublishAlert()}

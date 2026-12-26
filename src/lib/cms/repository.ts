@@ -643,25 +643,32 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   const raw = await fetchSanityStrict<RawSiteSettings | null>("siteSettings", {
     query: SITE_SETTINGS_QUERY,
     tags: ["siteSettings", "homepage"],
-    revalidate: 15,
+    revalidate: 300,
   });
   return raw ? normalizeSiteSettings(raw, inPreview) : DEFAULT_SITE_SETTINGS;
 });
 
-export const getBreakingTicker = cache(async (): Promise<BreakingTicker | null> => {
+export const getBreakingTickers = cache(async (): Promise<BreakingTicker[]> => {
   const inPreview = await isDraftPreviewActive();
   const res = await fetchSanityStrict<{
     show_breaking_ticker: boolean;
-    ticker: RawBreakingTicker | null;
+    tickers: RawBreakingTicker[] | null;
   }>("breakingTicker", {
     query: BREAKING_TICKER_QUERY,
     tags: ["breakingTicker", "siteSettings"],
-    revalidate: 15,
+    revalidate: 300,
     stega: false,
   });
 
-  if (!res) return null;
-  return resolveBreakingTicker(res.ticker, res.show_breaking_ticker, inPreview);
+  if (!res || !Array.isArray(res.tickers)) return [];
+  return res.tickers
+    .map((item) => resolveBreakingTicker(item, res.show_breaking_ticker, inPreview))
+    .filter((item): item is BreakingTicker => item !== null);
+});
+
+export const getBreakingTicker = cache(async (): Promise<BreakingTicker | null> => {
+  const tickers = await getBreakingTickers();
+  return tickers[0] ?? null;
 });
 
 export const getHomepageData = cache(async (): Promise<HomepageData> => {
@@ -677,7 +684,7 @@ export const getHomepageData = cache(async (): Promise<HomepageData> => {
   }>("homepage", {
     query: inPreview ? PREVIEW_HOMEPAGE_QUERY : HOMEPAGE_QUERY,
     tags: ["homepage", "siteSettings", "article", "breakingTicker", "category", "region"],
-    revalidate: 15,
+    revalidate: 300,
   });
 
   const siteSettings = normalizeSiteSettings(res?.siteSettings, inPreview);
@@ -788,7 +795,7 @@ export const getArticleBySlug = cache(
       query: inPreview ? PREVIEW_ARTICLE_BY_SLUG_QUERY : ARTICLE_BY_SLUG_QUERY,
       params: { slug },
       tags: [`article:${slug}`, "article"],
-      revalidate: 15,
+      revalidate: 300,
     });
     if (!raw) return { article: null };
 
@@ -813,7 +820,7 @@ export const getRedirectForPath = cache(
         query: REDIRECT_BY_PATH_QUERY,
         params: { path: normalized },
         tags: ["redirect"],
-        revalidate: 60,
+        revalidate: 300,
         stega: false,
       }
     );
@@ -830,7 +837,7 @@ export const getRedirectTargetByPreviousSlug = cache(
       query: ARTICLE_BY_PREV_SLUG_QUERY,
       params: { slug },
       tags: ["article", `article:${slug}`],
-      revalidate: 60,
+      revalidate: 300,
       stega: false,
     });
     if (!hit?.slug_en) return null;
@@ -844,7 +851,7 @@ export const getRelatedArticles = cache(
       query: RELATED_ARTICLES_QUERY,
       params: { categorySlug, excludeSlug },
       tags: [`category:${categorySlug}`, "article"],
-      revalidate: 15,
+      revalidate: 300,
     });
     return Array.isArray(items) ? items.map(normalizeArticle) : [];
   }
@@ -872,7 +879,7 @@ export const getArticlesByCategory = cache(
       query: ARTICLES_BY_CATEGORY_QUERY,
       params: { slug, start, end },
       tags: [`category:${slug}`, "article"],
-      revalidate: 15,
+      revalidate: 300,
     });
 
     const category = res?.category ?? fallbackCat;
@@ -906,7 +913,7 @@ export const getArticlesByRegion = cache(
       query: ARTICLES_BY_REGION_QUERY,
       params: { slug, start, end },
       tags: [`region:${slug}`, "article"],
-      revalidate: 15,
+      revalidate: 300,
     });
 
     const region = res?.region ?? fallbackReg;
@@ -936,7 +943,7 @@ export const getAuthorBySlug = cache(
       query: AUTHOR_WITH_ARTICLES_QUERY,
       params: { slug, start, end },
       tags: [`author:${slug}`, "article"],
-      revalidate: 15,
+      revalidate: 300,
     });
 
     if (res?.author) {
@@ -988,12 +995,12 @@ export async function searchArticles(
     ? await fetchSanityStrict<Article[]>("search articles", {
         query: SEARCH_ARTICLES_QUERY,
         params: { term: `*${normalizedQuery}*`, category: safeCategory },
-        revalidate: 15,
+        revalidate: 300,
       })
     : await fetchSanityStrict<Article[]>("latest articles", {
         query: LATEST_ARTICLES_QUERY,
         params: { category: safeCategory },
-        revalidate: 15,
+        revalidate: 300,
       });
 
   return {
@@ -1008,7 +1015,7 @@ export const getRecent48hArticles = cache(async (): Promise<Article[]> => {
     query: RECENT_48H_ARTICLES_QUERY,
     params: { cutoffIso },
     tags: ["news-sitemap", "article"],
-    revalidate: 30,
+    revalidate: 300,
     stega: false,
     allowPreview: false,
   });
@@ -1034,7 +1041,7 @@ export const getAllArchiveSlugs = cache(
     >("archive slugs", {
       query: ALL_ARCHIVE_SLUGS_QUERY,
       tags: ["sitemap", "article"],
-      revalidate: 60,
+      revalidate: 300,
       stega: false,
       allowPreview: false,
     });
@@ -1046,7 +1053,7 @@ export const getAllCategories = cache(async (): Promise<CategoryOrRegion[]> => {
   const items = await fetchSanityStrict<CategoryOrRegion[]>("categories", {
     query: CATEGORIES_LIST_QUERY,
     tags: ["category", "homepage"],
-    revalidate: 60,
+    revalidate: 300,
   });
   return items && items.length > 0 ? items : DEFAULT_CATEGORIES;
 });
@@ -1055,7 +1062,7 @@ export const getAllRegions = cache(async (): Promise<CategoryOrRegion[]> => {
   const items = await fetchSanityStrict<CategoryOrRegion[]>("regions", {
     query: REGIONS_LIST_QUERY,
     tags: ["region", "homepage"],
-    revalidate: 60,
+    revalidate: 300,
   });
   return items && items.length > 0 ? items : DEFAULT_REGIONS;
 });
@@ -1064,7 +1071,7 @@ export const getAllAuthors = cache(async (): Promise<Author[]> => {
   const items = await fetchSanityStrict<Author[]>("authors", {
     query: AUTHORS_LIST_QUERY,
     tags: ["author"],
-    revalidate: 60,
+    revalidate: 300,
   });
   return Array.isArray(items) ? items : [];
 });
@@ -1075,7 +1082,7 @@ export const getCmsPageBySlug = cache(async (slug: string): Promise<CmsPage | nu
     query: inPreview ? PREVIEW_PAGE_BY_SLUG_QUERY : PAGE_BY_SLUG_QUERY,
     params: { slug },
     tags: [`page:${slug}`, "page"],
-    revalidate: 60,
+    revalidate: 300,
   });
   return page || null;
 });
@@ -1087,7 +1094,7 @@ export const getAllPublishedPageSlugs = cache(
     >("page slugs", {
       query: ALL_PAGE_SLUGS_QUERY,
       tags: ["sitemap", "page"],
-      revalidate: 60,
+      revalidate: 300,
       stega: false,
       allowPreview: false,
     });

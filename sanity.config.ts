@@ -1,4 +1,5 @@
 import { BoltIcon } from "@sanity/icons/Bolt";
+import { ChartUpwardIcon } from "@sanity/icons/ChartUpward";
 import { HomeIcon } from "@sanity/icons/Home";
 import { defineConfig, defineSingleton } from "sanity";
 import { presentationTool } from "sanity/presentation";
@@ -13,6 +14,7 @@ import { schemaTypes } from "./src/sanity/schemaTypes";
 import { structure } from "./src/sanity/structure";
 import { BreakingNewsTool } from "./src/sanity/tools/BreakingNewsTool";
 import { NewsroomDashboard } from "./src/sanity/tools/NewsroomDashboard";
+import { ViewsAnalyticsTool } from "./src/sanity/tools/ViewsAnalyticsTool";
 
 export default defineConfig({
   name: "taaza-samachar-studio",
@@ -24,7 +26,7 @@ export default defineConfig({
     enabled: false,
   },
   scheduledDrafts: {
-    enabled: true,
+    enabled: false,
   },
   plugins: [
     structureTool({
@@ -55,6 +57,12 @@ export default defineConfig({
       title: "Breaking News",
       icon: BoltIcon,
       component: BreakingNewsTool,
+    },
+    {
+      name: "views-analytics",
+      title: "Views & Locations",
+      icon: ChartUpwardIcon,
+      component: ViewsAnalyticsTool,
     },
     ...prev,
   ],
