@@ -10,7 +10,7 @@ import {
 } from "@/lib/cms/repository";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
-export const revalidate = 15;
+export const revalidate = 300;
 
 interface StatePageProps {
   params: Promise<{ slug: string }>;
@@ -27,7 +27,10 @@ export async function generateMetadata({
   const { region } = await getArticlesByRegion(slug, page);
 
   if (!region) {
-    return { title: "राज्य नहीं मिला" };
+    return {
+      title: "राज्य नहीं मिला",
+      robots: { index: false, follow: false },
+    };
   }
 
   const canonical =

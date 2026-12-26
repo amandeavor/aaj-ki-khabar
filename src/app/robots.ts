@@ -29,6 +29,31 @@ export default function robots(): MetadataRoute.Robots {
         disallow: DISALLOW_PATHS,
       },
       {
+        userAgent: "GPTBot",
+        allow: "/",
+        disallow: DISALLOW_PATHS,
+      },
+      {
+        userAgent: "ChatGPT-User",
+        allow: "/",
+        disallow: DISALLOW_PATHS,
+      },
+      {
+        userAgent: "PerplexityBot",
+        allow: "/",
+        disallow: DISALLOW_PATHS,
+      },
+      {
+        userAgent: "ClaudeBot",
+        allow: "/",
+        disallow: DISALLOW_PATHS,
+      },
+      {
+        userAgent: "Google-Extended",
+        allow: "/",
+        disallow: DISALLOW_PATHS,
+      },
+      {
         userAgent: "*",
         allow: "/",
         disallow: DISALLOW_PATHS,

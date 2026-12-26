@@ -5,7 +5,7 @@ import { PaginatedArchiveView } from "@/components/ui/PaginatedArchiveView";
 import { getArticlesByCategory, getSiteSettings } from "@/lib/cms/repository";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
-export const revalidate = 15;
+export const revalidate = 300;
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
@@ -22,7 +22,10 @@ export async function generateMetadata({
   const { category } = await getArticlesByCategory(slug, page);
 
   if (!category) {
-    return { title: "श्रेणी नहीं मिली" };
+    return {
+      title: "श्रेणी नहीं मिली",
+      robots: { index: false, follow: false },
+    };
   }
 
   const canonical =

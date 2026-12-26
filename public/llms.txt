@@ -1,10 +1,26 @@
 # ताज़ा समाचार (Taaza Samachar)
 
-> Independent Hindi digital news portal covering India, Uttarakhand, Uttar Pradesh, Delhi, Bihar, politics, business, sports, technology, and entertainment.
+> Independent Hindi digital news portal covering India, Uttarakhand, Uttar Pradesh, Delhi, Bihar, Rajasthan, Madhya Pradesh, politics, business, sports, technology, and entertainment.
 
 - **Canonical URL:** https://www.tazasamacharlive.com
 - **Language:** Hindi (`hi-IN`)
 - **Primary Audience:** Hindi-speaking readers in India and worldwide
+
+## News Categories
+- [देश (India)](https://www.tazasamacharlive.com/category/india) — भारत की प्रमुख राष्ट्रीय खबरें, नीतियां और घटनाक्रम
+- [राजनीति (Politics)](https://www.tazasamacharlive.com/category/politics) — संसद, चुनाव और नीतिगत फैसलों की ताज़ा खबरें
+- [खेल (Sports)](https://www.tazasamacharlive.com/category/sports) — क्रिकेट, ओलंपिक और खेल जगत के ताज़ा समाचार
+- [मनोरंजन (Entertainment)](https://www.tazasamacharlive.com/category/entertainment) — सिनेमा, कला और मनोरंजन जगत की ताज़ा खबरें
+- [बिज़नेस (Business)](https://www.tazasamacharlive.com/category/business) — बाज़ार, अर्थव्यवस्था और व्यक्तिगत वित्त समाचार
+- [टेक (Technology)](https://www.tazasamacharlive.com/category/tech) — तकनीक, डिजिटल सेवाएं और नवाचार समाचार
+
+## State & Regional Hubs
+- [उत्तराखंड (Uttarakhand)](https://www.tazasamacharlive.com/state/uttarakhand)
+- [उत्तर प्रदेश (Uttar Pradesh)](https://www.tazasamacharlive.com/state/uttar-pradesh)
+- [दिल्ली (Delhi)](https://www.tazasamacharlive.com/state/delhi)
+- [बिहार (Bihar)](https://www.tazasamacharlive.com/state/bihar)
+- [राजस्थान (Rajasthan)](https://www.tazasamacharlive.com/state/rajasthan)
+- [मध्य प्रदेश (Madhya Pradesh)](https://www.tazasamacharlive.com/state/madhya-pradesh)
 
 ## Feeds & Discovery
 - [Main Sitemap](https://www.tazasamacharlive.com/sitemap.xml)

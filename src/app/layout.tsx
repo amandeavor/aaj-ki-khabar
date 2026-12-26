@@ -50,11 +50,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const siteName = stegaClean(settings?.site_title_hi) || "ताज़ा समाचार";
   const defaultTitle =
     stegaClean(settings?.default_seo_title) ||
-    "Taaza Samachar — Latest Hindi News, Breaking News, India & World";
+    "ताज़ा समाचार | Taaza Samachar — आज की ताज़ा हिंदी खबरें, Breaking News";
   const defaultDescription =
     stegaClean(settings?.default_seo_description) ||
-    "Taaza Samachar (tazasamacharlive.com) — Latest Hindi news, breaking updates, India, Uttarakhand, UP, Delhi, Bihar, politics, sports, business, and tech.";
-  const ogImage = stegaClean(settings?.default_og_image_url);
+    "ताज़ा समाचार (tazasamacharlive.com) — देश, उत्तराखंड, उत्तर प्रदेश, दिल्ली, बिहार, राजनीति, खेल, बिज़नेस और टेक की सबसे तेज़ और निष्पक्ष हिंदी खबरें।";
+  const ogImage =
+    stegaClean(settings?.default_og_image_url) ||
+    `${siteBaseUrl}/assets/og-default.jpg`;
 
   return {
     metadataBase: new URL(siteBaseUrl),
@@ -63,7 +65,13 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${siteName}`,
     },
     description: defaultDescription,
-    icons: { icon: "/assets/logo-512x512.svg" },
+    icons: {
+      icon: [
+        { url: "/assets/logo-512x512.png", type: "image/png", sizes: "512x512" },
+        { url: "/assets/logo-512x512.svg", type: "image/svg+xml" },
+      ],
+      apple: "/assets/logo-512x512.png",
+    },
     robots: inPreview
       ? { index: false, follow: false }
       : {
@@ -89,7 +97,6 @@ export async function generateMetadata(): Promise<Metadata> {
       ...(ogImage ? { images: [ogImage] } : {}),
     },
     alternates: {
-      canonical: siteBaseUrl,
       types: {
         "application/rss+xml": `${siteBaseUrl}/rss.xml`,
       },

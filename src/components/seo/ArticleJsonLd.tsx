@@ -46,6 +46,39 @@ export function ArticleJsonLd({
     .map((u) => stegaClean(u || "").trim())
     .filter(Boolean);
 
+  const authorSlug = stegaClean(article.author.slug || "");
+  const authorName = stegaClean(article.author.name_hi || "");
+  const isDeskAuthor =
+    authorSlug === "taaza-samachar-desk" ||
+    /डेस्क|desk|editorial\s+team/i.test(authorName);
+
+  const wordCount = Array.isArray(article.body)
+    ? article.body
+        .map((block) => {
+          if (
+            block &&
+            typeof block === "object" &&
+            "_type" in block &&
+            block._type === "block" &&
+            "children" in block &&
+            Array.isArray(block.children)
+          ) {
+            return block.children
+              .map((child) =>
+                child && typeof child === "object" && "text" in child
+                  ? String(child.text || "")
+                  : ""
+              )
+              .join(" ");
+          }
+          return "";
+        })
+        .join(" ")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean).length
+    : 0;
+
   const newsArticle = {
     "@context": "https://schema.org",
     "@type": "NewsArticle",
@@ -57,6 +90,7 @@ export function ArticleJsonLd({
     description: stegaClean(article.summary_hi),
     articleSection: stegaClean(article.category.name_hi),
     isAccessibleForFree: true,
+    ...(wordCount > 0 ? { wordCount } : {}),
     ...(keywords.length > 0 ? { keywords: keywords.join(", ") } : {}),
     speakable: {
       "@type": "SpeakableSpecification",
@@ -71,14 +105,20 @@ export function ArticleJsonLd({
     datePublished: toISTIsoString(article.published_at),
     dateModified: toISTIsoString(article.updated_at),
     inLanguage: "hi-IN",
-    author: {
-      "@type": "Person",
-      name: stegaClean(article.author.name_hi),
-      jobTitle: stegaClean(article.author.designation_hi),
-      url: `${siteBaseUrl}/author/${stegaClean(article.author.slug)}`,
-      ...(authorAvatarAbs ? { image: authorAvatarAbs } : {}),
-      ...(authorSameAs.length > 0 ? { sameAs: authorSameAs } : {}),
-    },
+    author: isDeskAuthor
+      ? {
+          "@type": "Organization",
+          name: authorName,
+          url: `${siteBaseUrl}/author/${authorSlug}`,
+        }
+      : {
+          "@type": "Person",
+          name: authorName,
+          jobTitle: stegaClean(article.author.designation_hi),
+          url: `${siteBaseUrl}/author/${authorSlug}`,
+          ...(authorAvatarAbs ? { image: authorAvatarAbs } : {}),
+          ...(authorSameAs.length > 0 ? { sameAs: authorSameAs } : {}),
+        },
     publisher: {
       "@type": "Organization",
       name: stegaClean(publisherName),

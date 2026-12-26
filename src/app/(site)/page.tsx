@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { stegaClean } from "next-sanity";
@@ -11,6 +12,12 @@ import { formatRelativeHindi } from "@/lib/hindi";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
 export const revalidate = 300;
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: siteBaseUrl,
+  },
+};
 
 export default async function HomePage() {
   const data = await getHomepageData();
@@ -28,7 +35,7 @@ export default async function HomePage() {
         url: siteBaseUrl,
         logo: {
           "@type": "ImageObject",
-          url: siteSettings.site_logo_url || `${siteBaseUrl}/assets/logo-512x512.svg`,
+          url: siteSettings.site_logo_url || `${siteBaseUrl}/assets/logo-512x512.png`,
         },
         publishingPrinciples: `${siteBaseUrl}/editorial-policy`,
         correctionsPolicy: `${siteBaseUrl}/corrections-policy`,

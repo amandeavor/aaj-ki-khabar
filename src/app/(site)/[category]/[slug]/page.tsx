@@ -28,7 +28,7 @@ import { isDraftPreviewActive } from "@/lib/sanity/client";
 import { siteBaseUrl } from "@/lib/sanity/env";
 import { getArticleCanonicalUrl } from "@/lib/urls";
 
-export const revalidate = 15;
+export const revalidate = 300;
 
 interface ArticlePageProps {
   params: Promise<{ category: string; slug: string }>;
@@ -79,6 +79,11 @@ export async function generateMetadata({
   const canonical = getArticleCanonicalUrl(article, siteBaseUrl);
   const ogImageUrl = buildWhatsAppOgImageUrl(article.featured_image.asset_url);
 
+  const rawAlt = stegaClean(article.featured_image.alt_text_hi || "").trim();
+  const isRawFilename =
+    !rawAlt || /^[a-z0-9_-]+(?:[._](?:jpg|jpeg|png|webp|avif|gif))$/i.test(rawAlt);
+  const ogImageAlt = isRawFilename ? stegaClean(article.title_hi) : rawAlt;
+
   return {
     title: stegaClean(article.seo_title || article.title_hi),
     description: stegaClean(article.seo_description || article.summary_hi),
@@ -108,7 +113,7 @@ export async function generateMetadata({
           url: ogImageUrl,
           width: 1200,
           height: 630,
-          alt: stegaClean(article.featured_image.alt_text_hi),
+          alt: ogImageAlt,
         },
       ],
     },

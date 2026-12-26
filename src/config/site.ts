@@ -48,7 +48,7 @@ export const SITE_CONFIG: EditorialSiteConfig = {
   locale: "hi_IN",
   language: "hi-IN",
   timezone: "Asia/Kolkata",
-  logoPath: "/assets/logo-512x512.svg",
+  logoPath: "/assets/logo-512x512.png",
   editorial: {
     email: process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "",
     phone: process.env.NEXT_PUBLIC_CONTACT_PHONE?.trim() || "",
