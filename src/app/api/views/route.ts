@@ -32,12 +32,95 @@ interface MinimalD1 {
   batch(statements: D1PreparedStatement[]): Promise<unknown[]>;
 }
 
+interface D1RestStatement {
+  sql: string;
+  params: unknown[];
+}
+
+function createRestD1(): MinimalD1 | null {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const databaseId = process.env.CLOUDFLARE_D1_DATABASE_ID?.trim();
+  const apiToken = process.env.CLOUDFLARE_D1_API_TOKEN?.trim();
+
+  if (!accountId || !databaseId || !apiToken) {
+    return null;
+  }
+
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/query`;
+
+  async function runQuery<T>(sql: string, params: unknown[]): Promise<T[]> {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ sql, params }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+
+    if (!res.ok) {
+      throw new Error(`D1 REST HTTP ${res.status}`);
+    }
+
+    const json = (await res.json()) as {
+      success?: boolean;
+      errors?: Array<{ message?: string }>;
+      result?: Array<{ results?: T[] }>;
+    };
+
+    if (!json.success) {
+      const msg = json.errors?.[0]?.message || "D1 REST query failed";
+      throw new Error(msg);
+    }
+
+    return json.result?.[0]?.results ?? [];
+  }
+
+  function makeStatement(sql: string, params: unknown[] = []): D1PreparedStatement & D1RestStatement {
+    return {
+      sql,
+      params,
+      bind(...values: unknown[]) {
+        return makeStatement(sql, values);
+      },
+      async first<T = unknown>() {
+        const rows = await runQuery<T>(sql, params);
+        return rows[0] ?? null;
+      },
+      async all<T = unknown>() {
+        const results = await runQuery<T>(sql, params);
+        return { results };
+      },
+      async run() {
+        await runQuery(sql, params);
+        return {};
+      },
+    };
+  }
+
+  return {
+    prepare(sql: string) {
+      return makeStatement(sql);
+    },
+    async batch(statements: D1PreparedStatement[]) {
+      return Promise.all(
+        statements.map((stmt) => {
+          const rest = stmt as unknown as D1RestStatement;
+          return runQuery(rest.sql, rest.params ?? []);
+        })
+      );
+    },
+  };
+}
+
 async function getDB(): Promise<{
   db: MinimalD1 | null;
   cf?: { city?: string; region?: string; country?: string };
 }> {
   if (process.env.VERCEL) {
-    return { db: null };
+    return { db: createRestD1() };
   }
   try {
     const { getCloudflareContext } = await import("@opennextjs/cloudflare");
@@ -46,9 +129,9 @@ async function getDB(): Promise<{
     const cf = ctx.cf as
       | { city?: string; region?: string; country?: string }
       | undefined;
-    return { db: env?.VIEWS_DB ?? null, cf };
+    return { db: env?.VIEWS_DB ?? createRestD1(), cf };
   } catch {
-    return { db: null };
+    return { db: createRestD1() };
   }
 }
 
