@@ -65,16 +65,16 @@ export function CategoryModule({
           <article className="min-w-0">
             <Link
               href={getArticleHref(featured)}
-              className="group grid h-full items-stretch overflow-hidden rounded-2xl border border-rule bg-surface shadow-[0_1px_4px_rgba(18,18,18,0.04)] transition-colors duration-150 hover:border-accent/55 dark:shadow-none sm:grid-cols-2"
+              className="group grid h-full items-stretch overflow-hidden rounded-2xl border border-rule bg-surface shadow-[0_1px_4px_rgba(18,18,18,0.04)] transition-[border-color,transform] duration-150 ease-[var(--ease-out)] hover:border-accent/55 active:scale-[0.99] dark:shadow-none dark:hover:bg-panel/40 sm:grid-cols-2"
             >
-              <div className="aspect-[4/3] w-full overflow-hidden border-b border-rule bg-panel sm:aspect-auto sm:min-h-[230px] sm:border-r sm:border-b-0">
+              <div className="aspect-video w-full overflow-hidden border-b border-rule bg-panel sm:aspect-auto sm:min-h-[230px] sm:border-r sm:border-b-0">
                 <NewsImage
                   src={featured.featured_image.asset_url}
                   alt={featured.featured_image.alt_text_hi}
                   width={800}
                   height={450}
                   sizes="(min-width: 768px) 29vw, (min-width: 640px) 48vw, 100vw"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.02]"
                 />
               </div>
 
@@ -84,16 +84,16 @@ export function CategoryModule({
                     <span className="rounded-full border border-accent/20 bg-accent-wash px-2.5 py-0.5 font-bold text-accent-dark">
                       {featured.category.name_hi}
                     </span>
-                    <time dateTime={featured.published_at}>
+                    <time dateTime={featured.published_at} className="tabular-nums">
                       {formatRelativeHindi(featured.published_at)}
                     </time>
                   </div>
 
-                  <h3 className="mt-2.5 text-[18px] font-bold leading-[1.42] text-ink transition-colors duration-150 group-hover:text-accent-dark lg:text-[20px]">
+                  <h3 className="mt-2.5 text-[18px] font-bold leading-[1.42] text-balance text-ink transition-colors duration-150 group-hover:text-accent-dark lg:text-[20px]">
                     {featured.title_hi}
                   </h3>
 
-                  <p className="mt-2.5 line-clamp-3 text-sm leading-[1.7] text-muted">
+                  <p className="mt-2.5 line-clamp-3 max-w-[56ch] text-sm leading-[1.7] text-pretty text-muted">
                     {featured.summary_hi}
                   </p>
                 </div>

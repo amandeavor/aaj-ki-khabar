@@ -59,7 +59,7 @@ export function RegionalSwitcher({
       <div
         role="group"
         aria-label="राज्य चुनें"
-        className="nav-scroll flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible"
+        className="nav-scroll flex flex-nowrap gap-2 overflow-x-auto pb-1 pr-6 [mask-image:linear-gradient(to_right,black_88%,transparent)] sm:flex-wrap sm:overflow-visible sm:pr-0 sm:[mask-image:none]"
       >
         {regions.map((region) => {
           const regionCleanSlug = stegaClean(region.slug_en);
@@ -71,7 +71,7 @@ export function RegionalSwitcher({
               aria-pressed={isSelected}
               aria-controls="regional-stories"
               onClick={() => setActiveSlug(region.slug_en)}
-              className={`min-h-9 shrink-0 cursor-pointer rounded-full border px-4 text-[13px] font-bold whitespace-nowrap transition-colors duration-150 ${
+              className={`min-h-10 shrink-0 cursor-pointer rounded-full border px-4 text-[13px] font-bold whitespace-nowrap transition-[colors,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.95] sm:min-h-9 ${
                 isSelected
                   ? "border-accent bg-accent text-on-accent"
                   : "border-rule bg-surface text-ink hover:border-accent/60 hover:text-accent-dark"

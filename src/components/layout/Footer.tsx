@@ -32,7 +32,7 @@ export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
       <div className="site-shell relative z-10 space-y-10 py-11 md:py-14">
         <div className="flex flex-col justify-between gap-6 border-b border-[#F5F5F5]/14 pb-8 lg:flex-row lg:items-end">
           <div className="space-y-2.5">
-            <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-accent-light">
+            <p className="text-xs font-semibold tracking-[0.14em] uppercase text-accent-light">
               {siteSettings.site_tagline_en}
             </p>
             <p className="text-[clamp(1.75rem,3.6vw,3rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[#F5F5F5]">
@@ -49,7 +49,7 @@ export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
           {siteSettings.whatsapp_url ? (
             <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#F5F5F5]/18 bg-[#F5F5F5]/[0.04] p-4 sm:min-w-[320px]">
               <div className="space-y-0.5">
-                <p className="text-[10px] font-semibold tracking-[0.12em] uppercase text-accent-light">
+                <p className="text-xs font-semibold tracking-[0.12em] uppercase text-accent-light">
                   WhatsApp Updates
                 </p>
                 <h2 className="text-sm font-bold text-[#F5F5F5]">
@@ -60,10 +60,10 @@ export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
                 href={stegaClean(siteSettings.whatsapp_url)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#F5F5F5]/75 bg-[#F5F5F5] px-4 text-xs font-bold text-[#121212] transition-colors hover:border-accent-light hover:bg-accent-light hover:text-[#121212]"
+                className="group inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#F5F5F5]/75 bg-[#F5F5F5] px-4 text-xs font-bold text-[#121212] transition-[colors,transform] duration-150 ease-[var(--ease-out)] hover:border-accent-light hover:bg-accent-light hover:text-[#121212] active:scale-[0.97]"
               >
                 <span>Join Channel</span>
-                <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                <ArrowUpRight className="size-3.5 transition-transform duration-150 ease-[var(--ease-out)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
               </a>
             </section>
           ) : null}
@@ -199,6 +199,26 @@ export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
           <p>
             © 2026 {siteSettings.site_tagline_en}. All rights reserved.
           </p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <a
+              href="/rss.xml"
+              className="transition-colors hover:text-[#F5F5F5] hover:underline underline-offset-4"
+            >
+              RSS Feed
+            </a>
+            <a
+              href="/sitemap.xml"
+              className="transition-colors hover:text-[#F5F5F5] hover:underline underline-offset-4"
+            >
+              Sitemap
+            </a>
+            <a
+              href="#main-content"
+              className="font-semibold text-[#F5F5F5] transition-colors hover:text-accent-light hover:underline underline-offset-4"
+            >
+              Back to top ↑
+            </a>
+          </div>
         </div>
       </div>
     </footer>

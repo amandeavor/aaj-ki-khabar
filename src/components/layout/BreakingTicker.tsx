@@ -123,9 +123,10 @@ export function BreakingTicker({
       <div
         role="region"
         aria-label="ब्रेकिंग न्यूज़"
-        className="flex min-h-[48px] items-center gap-3 rounded-xl border border-accent/30 bg-surface px-3 py-2 shadow-[0_1px_3px_rgba(18,18,18,0.03)] dark:shadow-none sm:px-4"
+        className="flex min-h-[48px] items-center gap-3 rounded-xl border border-accent/30 border-l-4 border-l-accent bg-surface px-3 py-2 shadow-[0_1px_3px_rgba(18,18,18,0.03)] dark:shadow-none sm:px-4"
       >
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-[13px] font-bold tracking-wide text-on-accent">
+          <span className="size-1.5 rounded-full bg-on-accent motion-safe:animate-pulse" aria-hidden="true" />
           <Radio className="size-3.5 shrink-0" aria-hidden="true" />
           <span>ब्रेकिंग</span>
         </span>{" "}
@@ -157,11 +158,11 @@ export function BreakingTicker({
                   (safeIndex - 1 + activeTickers.length) % activeTickers.length
                 )
               }
-              className="rounded p-1 text-muted hover:bg-panel hover:text-ink"
+              className="grid size-8 cursor-pointer place-items-center rounded-md text-muted transition-[colors,transform] duration-150 ease-[var(--ease-out)] hover:bg-panel hover:text-ink active:scale-[0.92]"
             >
-              <ChevronLeft className="size-3.5" />
+              <ChevronLeft className="size-4" />
             </button>
-            <span className="meta-mono text-[10px] text-muted">
+            <span className="meta-mono text-xs text-muted tabular-nums">
               {safeIndex + 1}/{activeTickers.length}
             </span>
             <button
@@ -170,9 +171,9 @@ export function BreakingTicker({
               onClick={() =>
                 setActiveIndex((safeIndex + 1) % activeTickers.length)
               }
-              className="rounded p-1 text-muted hover:bg-panel hover:text-ink"
+              className="grid size-8 cursor-pointer place-items-center rounded-md text-muted transition-[colors,transform] duration-150 ease-[var(--ease-out)] hover:bg-panel hover:text-ink active:scale-[0.92]"
             >
-              <ChevronRight className="size-3.5" />
+              <ChevronRight className="size-4" />
             </button>
           </div>
         ) : null}
