@@ -42,7 +42,7 @@ const authorProjection = /* groq */ `
 const articleCardProjection = /* groq */ `
   "id": _id,
   title_hi,
-  "summary_hi": coalesce(summary_hi, body[_type == "block"][0].children[0].text, ""),
+  "summary_hi": coalesce(summary_hi, array::join(body[_type == "block"][0].children[].text, ""), ""),
   "slug_en": coalesce(slug_en.current, _id),
   "section_slug": coalesce(section_slug, category_id->slug_en.current, "india"),
   featured_image {
@@ -64,7 +64,7 @@ const articleCardProjection = /* groq */ `
 const articleSummaryProjection = /* groq */ `
   "id": _id,
   title_hi,
-  "summary_hi": coalesce(summary_hi, body[_type == "block"][0].children[0].text, ""),
+  "summary_hi": coalesce(summary_hi, array::join(body[_type == "block"][0].children[].text, ""), ""),
   "highlights_hi": coalesce(highlights_hi, []),
   "slug_en": coalesce(slug_en.current, _id),
   "section_slug": coalesce(section_slug, category_id->slug_en.current, "india"),

@@ -33,8 +33,8 @@ export function HeroCluster({
   ]);
   const otherLatest = latestWire
     .filter((article) => !featuredIds.has(article.id))
-    .slice(0, 5);
-  const headlines = otherLatest.length ? otherLatest : latestWire.slice(0, 5);
+    .slice(0, 6);
+  const headlines = otherLatest.length ? otherLatest : latestWire.slice(0, 6);
   const isStacked = stegaClean(presentation) === "compact";
 
   return (
@@ -93,15 +93,15 @@ export function HeroCluster({
 
       {/* Breathable 3-column secondary leads row */}
       {secondaryLeads.length > 0 ? (
-        <div className="grid gap-5 border-t border-rule pt-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid items-stretch gap-5 border-t border-rule pt-6 sm:grid-cols-2 lg:grid-cols-3">
           {secondaryLeads.map((article, idx) => (
             <div
               key={article.id}
-              className={
+              className={`h-full ${
                 secondaryLeads.length === 3 && idx === 0
                   ? "sm:col-span-2 lg:col-span-1"
-                  : undefined
-              }
+                  : ""
+              }`}
             >
               <SecondaryLeadCard article={article} />
             </div>

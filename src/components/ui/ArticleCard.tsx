@@ -76,7 +76,7 @@ export function LeadHeroCard({ article }: { article: Article }) {
 
 export function SecondaryLeadCard({ article }: { article: Article }) {
   return (
-    <article className="min-w-0">
+    <article className="h-full min-w-0">
       <Link
         href={getArticleHref(article)}
         className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-rule bg-surface p-4 shadow-[0_1px_3px_rgba(18,18,18,0.03)] transition-[border-color,transform] duration-150 ease-[var(--ease-out)] hover:border-accent/55 active:scale-[0.99] dark:shadow-none"
@@ -89,7 +89,7 @@ export function SecondaryLeadCard({ article }: { article: Article }) {
               width={640}
               height={360}
               sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
-              className="h-full w-full object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.02]"
+              className="h-full w-full object-cover object-[center_20%] transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.02]"
             />
           </div>
 
@@ -116,7 +116,7 @@ export function StandardGridCard({ article }: { article: Article }) {
   const date = new Date(article.published_at);
 
   return (
-    <article className="min-w-0">
+    <article className="h-full min-w-0">
       <Link
         href={href}
         className="group flex h-full flex-col justify-between overflow-hidden rounded-xl border border-rule bg-surface shadow-[0_1px_3px_rgba(18,18,18,0.03)] transition-[border-color,transform] duration-150 ease-[var(--ease-out)] hover:border-accent/55 active:scale-[0.99] dark:shadow-none"
@@ -129,7 +129,7 @@ export function StandardGridCard({ article }: { article: Article }) {
               width={640}
               height={360}
               sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
-              className="h-full w-full object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.02]"
+              className="h-full w-full object-cover object-[center_20%] transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.02]"
             />
           </div>
 

@@ -126,6 +126,16 @@ interface ArticleBodyProps {
 }
 
 export function ArticleBody({ highlights, body }: ArticleBodyProps) {
+  const cleanBody = Array.isArray(body)
+    ? body.filter((item) => {
+        if (!item || item._type !== "block") return Boolean(item);
+        const text = Array.isArray(item.children)
+          ? item.children.map((c) => (typeof c?.text === "string" ? c.text : "")).join("")
+          : "";
+        return text.trim().length > 0;
+      })
+    : [];
+
   return (
     <div className="space-y-6">
       {highlights && highlights.length > 0 ? (
@@ -148,7 +158,7 @@ export function ArticleBody({ highlights, body }: ArticleBodyProps) {
 
       <div className="space-y-6 text-[17px] leading-[1.78] md:text-[19px]">
         <PortableText
-          value={body as unknown as Parameters<typeof PortableText>[0]["value"]}
+          value={cleanBody as unknown as Parameters<typeof PortableText>[0]["value"]}
           components={portableTextComponents}
           onMissingComponent={false}
         />

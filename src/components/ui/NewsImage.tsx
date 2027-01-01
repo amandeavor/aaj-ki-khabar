@@ -26,6 +26,10 @@ export function NewsImage({
 }: NewsImageProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const activeSrc = failedSrc === src ? fallbackSrc : src || fallbackSrc;
+  const isPlaceholder =
+    activeSrc === fallbackSrc ||
+    activeSrc === "/images/news-placeholder.svg" ||
+    activeSrc === "/images/author-placeholder.svg";
 
   return (
     <Image
@@ -38,7 +42,11 @@ export function NewsImage({
       decoding="async"
       fetchPriority={priority ? "high" : "auto"}
       sizes={sizes}
-      className={className}
+      className={
+        isPlaceholder
+          ? `${className} dark:brightness-[0.22] dark:contrast-[1.15]`
+          : className
+      }
       onError={() => {
         if (activeSrc !== fallbackSrc) {
           setFailedSrc(src);

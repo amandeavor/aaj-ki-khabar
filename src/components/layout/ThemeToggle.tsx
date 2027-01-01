@@ -85,7 +85,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label="थीम बदलें (लाइट / डार्क मोड)"
       title="लाइट / डार्क मोड बदलें"
-      className="group relative grid size-9 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border border-rule bg-panel/60 text-ink transition-colors duration-200 hover:border-accent hover:bg-accent hover:text-on-accent sm:size-10"
+      className="group relative grid size-11 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border border-rule bg-panel/60 text-ink transition-colors duration-200 hover:border-accent hover:bg-accent hover:text-on-accent md:size-10"
     >
       <Moon
         className="size-4 transition-transform duration-300 group-hover:-rotate-12 dark:hidden"
