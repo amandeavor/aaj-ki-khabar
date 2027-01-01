@@ -11,7 +11,8 @@
     "preview": "npm run build && opennextjs-cloudflare preview",
     "deploy": "npm run build && opennextjs-cloudflare deploy",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/test-logic.ts"
   },
   "dependencies": {
     "@portabletext/react": "^8.0.2",

@@ -286,7 +286,9 @@ function normalizeArticle(raw: Article): Article {
     category,
     subcategory: raw.subcategory?.slug_en ? raw.subcategory : null,
     region: raw.region?.slug_en ? raw.region : null,
-    tags: [],
+    tags: Array.isArray(raw.tags)
+      ? raw.tags.filter((t) => Boolean(t?.name_hi?.trim()))
+      : [],
     author_id: raw.author_id || author.id,
     author,
     status: raw.status || "published",
@@ -995,11 +997,12 @@ export async function searchArticles(
     ? await fetchSanityStrict<Article[]>("search articles", {
         query: SEARCH_ARTICLES_QUERY,
         params: { term: `*${normalizedQuery}*`, category: safeCategory },
-        revalidate: 300,
+        revalidate: 0,
       })
     : await fetchSanityStrict<Article[]>("latest articles", {
         query: LATEST_ARTICLES_QUERY,
         params: { category: safeCategory },
+        tags: ["article"],
         revalidate: 300,
       });
 

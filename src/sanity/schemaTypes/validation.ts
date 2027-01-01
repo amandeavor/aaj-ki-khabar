@@ -1,4 +1,4 @@
-import { detectLegacyHindiFont, normalizeHindiText } from "@/lib/hindi";
+import { detectLegacyHindiFont } from "@/lib/hindi";
 import {
   isValidHttpOrRelativeUrl,
   isValidSocialEmbedUrl,
@@ -13,9 +13,6 @@ export function validateHindiUnicode(value: string | undefined): true | string {
       check.reason ||
       "Legacy non-Unicode font (Kruti Dev / Chanakya) detected. Please use standard Unicode Hindi text."
     );
-  }
-  if (value !== normalizeHindiText(value)) {
-    return true;
   }
   return true;
 }

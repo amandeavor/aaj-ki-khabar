@@ -40,19 +40,49 @@ export const categoryOrRegion = defineType({
     defineField({
       name: "slug_en",
       title: "URL Slug (Auto-generated)",
+      description: "English ASCII URL segment (auto-generated from Display Name).",
       type: "slug",
       components: { input: AutoSlugInput },
       options: {
         source: "name_hi",
         slugify: (input: string) => generateHinglishSlug(input),
       },
-      validation: (rule) => rule.custom(validateOptionalAsciiSlug),
+      validation: (rule) =>
+        rule.custom((val, context) => {
+          const check = validateOptionalAsciiSlug(val);
+          if (check !== true) return check;
+          const doc = context.document as { name_hi?: string } | undefined;
+          if (doc?.name_hi?.trim() && !val?.current?.trim()) {
+            return "Please wait for the URL slug to auto-generate or click Generate.";
+          }
+          return true;
+        }),
     }),
     defineField({
       name: "parent_id",
-      title: "Parent Category (Optional — for subcategories only)",
+      title: "Parent Category / State (Optional — for subcategories or cities only)",
+      description: "Leave empty for top-level categories or states. Pick a parent state to create a city/district.",
       type: "reference",
       to: [{ type: "categoryOrRegion" }],
+      options: {
+        disableNew: true,
+        filter: ({ document }) => {
+          const kind = (document as { kind?: string } | undefined)?.kind;
+          const cleanId = (document?._id || "").replace(/^drafts\./, "");
+          if (kind === "region") {
+            return {
+              filter:
+                'kind == "region" && !defined(parent_id) && !(_id in [$id, $draftId])',
+              params: { id: cleanId, draftId: `drafts.${cleanId}` },
+            };
+          }
+          return {
+            filter:
+              'kind == "category" && !defined(parent_id) && !(_id in [$id, $draftId])',
+            params: { id: cleanId, draftId: `drafts.${cleanId}` },
+          };
+        },
+      },
     }),
     defineField({
       name: "seo_description",

@@ -22,8 +22,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Security audit
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Logic & security tests
+        run: npm test
+
       - name: Typecheck
         run: npm run typecheck
 
       - name: Lint
         run: npm run lint
+
+      - name: Next.js production build
+        run: npm run build:next

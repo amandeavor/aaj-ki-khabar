@@ -49,13 +49,35 @@ export function ViewsAnalyticsTool() {
   const [data, setData] = useState<ViewsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
+  const [tokenInput, setTokenInput] = useState("");
 
-  const loadStats = useCallback(async () => {
+  const loadStats = useCallback(async (explicitToken?: string) => {
     setLoading(true);
     setError(null);
+    const savedToken =
+      explicitToken ??
+      (typeof window !== "undefined"
+        ? window.sessionStorage.getItem("ts-views-token") || ""
+        : "");
+    const headers: Record<string, string> = {};
+    if (savedToken) {
+      headers["x-views-token"] = savedToken;
+    }
+
     try {
-      const res = await fetch("/api/views", { cache: "no-store" });
+      const res = await fetch("/api/views", { cache: "no-store", headers });
+      if (res.status === 401) {
+        setAuthRequired(true);
+        setData(null);
+        setError(savedToken ? "Invalid admin token." : null);
+        return;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (savedToken && typeof window !== "undefined") {
+        window.sessionStorage.setItem("ts-views-token", savedToken);
+      }
+      setAuthRequired(false);
       const json = (await res.json()) as ViewsPayload;
       setData(json);
     } catch (err) {
@@ -67,13 +89,32 @@ export function ViewsAnalyticsTool() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/views", { cache: "no-store" })
+    const savedToken =
+      typeof window !== "undefined"
+        ? window.sessionStorage.getItem("ts-views-token") || ""
+        : "";
+    const headers: Record<string, string> = {};
+    if (savedToken) {
+      headers["x-views-token"] = savedToken;
+    }
+
+    fetch("/api/views", { cache: "no-store", headers })
       .then((res) => {
+        if (res.status === 401) {
+          if (!cancelled) {
+            setAuthRequired(true);
+            setData(null);
+          }
+          return null;
+        }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json() as Promise<ViewsPayload>;
       })
       .then((json) => {
-        if (!cancelled) setData(json);
+        if (!cancelled && json) {
+          setAuthRequired(false);
+          setData(json);
+        }
       })
       .catch((err) => {
         if (!cancelled) {
@@ -83,6 +124,7 @@ export function ViewsAnalyticsTool() {
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
+
     return () => {
       cancelled = true;
     };
@@ -107,6 +149,37 @@ export function ViewsAnalyticsTool() {
               onClick={() => void loadStats()}
             />
           </Flex>
+
+          {authRequired ? (
+            <Card padding={4} radius={2} border tone="caution">
+              <Stack gap={3}>
+                <Text size={1} weight="semibold">
+                  Views analytics is protected by VIEWS_ADMIN_TOKEN.
+                </Text>
+                <Flex gap={2} wrap="wrap">
+                  <input
+                    type="password"
+                    value={tokenInput}
+                    onChange={(e) => setTokenInput(e.target.value)}
+                    placeholder="Enter VIEWS_ADMIN_TOKEN"
+                    style={{
+                      flex: 1,
+                      minWidth: "200px",
+                      padding: "8px 12px",
+                      border: "1px solid var(--card-border-color)",
+                      borderRadius: "4px",
+                    }}
+                  />
+                  <Button
+                    mode="default"
+                    tone="primary"
+                    text="Unlock"
+                    onClick={() => void loadStats(tokenInput.trim())}
+                  />
+                </Flex>
+              </Stack>
+            </Card>
+          ) : null}
 
           {error ? (
             <Card tone="critical" padding={3} radius={2} border>

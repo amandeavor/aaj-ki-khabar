@@ -26,7 +26,7 @@ import {
 } from "@/lib/hindi";
 import { isDraftPreviewActive } from "@/lib/sanity/client";
 import { siteBaseUrl } from "@/lib/sanity/env";
-import { getArticleCanonicalUrl } from "@/lib/urls";
+import { getArticleCanonicalUrl, isValidHttpOrRelativeUrl } from "@/lib/urls";
 
 export const revalidate = 300;
 
@@ -41,14 +41,16 @@ function buildWhatsAppOgImageUrl(assetUrl: string): string {
     : `${siteBaseUrl}${cleanUrl.startsWith("/") ? "" : "/"}${cleanUrl}`;
   try {
     const parsed = new URL(absolute);
-    parsed.searchParams.set("w", "1200");
-    parsed.searchParams.set("h", "630");
-    parsed.searchParams.set("fm", "jpg");
-    parsed.searchParams.set("q", "75");
+    if (parsed.hostname === "cdn.sanity.io") {
+      parsed.searchParams.set("w", "1200");
+      parsed.searchParams.set("h", "630");
+      parsed.searchParams.set("fit", "crop");
+      parsed.searchParams.set("fm", "jpg");
+      parsed.searchParams.set("q", "75");
+    }
     return parsed.toString();
   } catch {
-    const separator = absolute.includes("?") ? "&" : "?";
-    return `${absolute}${separator}w=1200&h=630&fm=jpg&q=75`;
+    return absolute;
   }
 }
 
@@ -139,11 +141,16 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
       getRedirectForPath(`/${category}/${slug}`),
       getRedirectTargetByPreviousSlug(slug),
     ]);
-    if (redirectRule?.to_path) {
-      if (redirectRule.permanent) {
-        permanentRedirect(redirectRule.to_path);
+    const safeTarget = redirectRule?.to_path?.trim() || "";
+    if (
+      safeTarget.startsWith("/") &&
+      !safeTarget.startsWith("//") &&
+      isValidHttpOrRelativeUrl(safeTarget)
+    ) {
+      if (redirectRule!.permanent) {
+        permanentRedirect(safeTarget);
       }
-      redirect(redirectRule.to_path);
+      redirect(safeTarget);
     }
     if (prevSlugTarget) {
       permanentRedirect(prevSlugTarget);

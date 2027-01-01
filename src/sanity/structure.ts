@@ -108,7 +108,11 @@ export const structure: StructureResolver = (S) =>
         .child(
           S.documentList()
             .title("Categories")
+            .schemaType("categoryOrRegion")
             .filter('_type == "categoryOrRegion" && kind == "category"')
+            .initialValueTemplates([
+              S.initialValueTemplateItem("category-term"),
+            ])
             .defaultOrdering([{ field: "display_order", direction: "asc" }])
         ),
 
@@ -119,7 +123,11 @@ export const structure: StructureResolver = (S) =>
         .child(
           S.documentList()
             .title("States & Cities")
+            .schemaType("categoryOrRegion")
             .filter('_type == "categoryOrRegion" && kind == "region"')
+            .initialValueTemplates([
+              S.initialValueTemplateItem("region-term"),
+            ])
             .defaultOrdering([{ field: "display_order", direction: "asc" }])
         ),
 

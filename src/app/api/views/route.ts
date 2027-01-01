@@ -135,25 +135,34 @@ async function getDB(): Promise<{
   }
 }
 
+function safeDecodeHeader(value: string | null | undefined): string {
+  if (!value) return "";
+  try {
+    return decodeURIComponent(value).trim();
+  } catch {
+    return value.trim();
+  }
+}
+
 function formatLocation(
   request: NextRequest,
   cf?: { city?: string; region?: string; country?: string }
 ): string {
-  const city =
+  const city = safeDecodeHeader(
     cf?.city ||
-    request.headers.get("cf-ipcity") ||
-    request.headers.get("x-vercel-ip-city") ||
-    "";
-  const region =
+      request.headers.get("cf-ipcity") ||
+      request.headers.get("x-vercel-ip-city")
+  );
+  const region = safeDecodeHeader(
     cf?.region ||
-    request.headers.get("cf-region") ||
-    request.headers.get("x-vercel-ip-country-region") ||
-    "";
-  const country =
+      request.headers.get("cf-region") ||
+      request.headers.get("x-vercel-ip-country-region")
+  );
+  const country = safeDecodeHeader(
     cf?.country ||
-    request.headers.get("cf-ipcountry") ||
-    request.headers.get("x-vercel-ip-country") ||
-    "";
+      request.headers.get("cf-ipcountry") ||
+      request.headers.get("x-vercel-ip-country")
+  );
 
   if (city && region) return `${city}, ${region}`;
   if (city && country) return `${city}, ${country}`;
@@ -172,19 +181,27 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Optional admin token gate for global analytics when VIEWS_ADMIN_TOKEN is configured.
-  // Keeps Studio's ViewsAnalyticsTool working seamlessly when unset.
+  // Gate global analytics behind VIEWS_ADMIN_TOKEN; fail closed in production if unset.
   const adminToken = process.env.VIEWS_ADMIN_TOKEN?.trim() || "";
-  if (!slug && adminToken) {
-    const provided =
-      request.headers.get("x-views-token")?.trim() ||
-      request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ||
-      "";
-    if (!constantTimeMatch(provided, adminToken)) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401, headers: { "Cache-Control": "no-store" } }
-      );
+  if (!slug) {
+    if (!adminToken) {
+      if (process.env.NODE_ENV === "production") {
+        return NextResponse.json(
+          { error: "Analytics endpoint disabled: configure VIEWS_ADMIN_TOKEN" },
+          { status: 503, headers: { "Cache-Control": "no-store" } }
+        );
+      }
+    } else {
+      const provided =
+        request.headers.get("x-views-token")?.trim() ||
+        request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ||
+        "";
+      if (!constantTimeMatch(provided, adminToken)) {
+        return NextResponse.json(
+          { error: "Unauthorized" },
+          { status: 401, headers: { "Cache-Control": "no-store" } }
+        );
+      }
     }
   }
 
@@ -248,6 +265,30 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  // Reject cross-origin POSTs when an Origin header is supplied
+  const origin = request.headers.get("origin")?.trim();
+  if (origin) {
+    let allowed = false;
+    try {
+      const originUrl = new URL(origin);
+      const reqHost = request.headers.get("host")?.toLowerCase() || "";
+      const siteHost = new URL(
+        process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://www.tazasamacharlive.com"
+      ).host.toLowerCase();
+      allowed =
+        originUrl.host.toLowerCase() === reqHost ||
+        originUrl.host.toLowerCase() === siteHost;
+    } catch {
+      allowed = false;
+    }
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Forbidden cross-origin request" },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+  }
+
   const ip = getClientIp(request);
   if (isPostRateLimited(ip)) {
     return NextResponse.json(
@@ -288,6 +329,24 @@ export async function POST(request: NextRequest) {
         ? body.title
         : request.nextUrl.searchParams.get("title") || "";
     const title = sanitizeTitle(rawTitle, slug);
+
+    // Prevent arbitrary non-existent slugs from polluting D1 when Sanity is configured
+    const { sanityClient } = await import("@/lib/sanity/client");
+    if (sanityClient) {
+      const exists = await sanityClient
+        .fetch<number>(
+          `count(*[_type == "article" && (slug_en.current == $slug || _id == $slug)])`,
+          { slug },
+          { next: { revalidate: 300, tags: [`article:${slug}`] } }
+        )
+        .catch(() => 1);
+      if (exists === 0) {
+        return NextResponse.json(
+          { error: "Article not found" },
+          { status: 404, headers: { "Cache-Control": "no-store" } }
+        );
+      }
+    }
 
     const { db, cf } = await getDB();
     const location = formatLocation(request, cf);

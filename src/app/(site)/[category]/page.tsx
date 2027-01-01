@@ -9,6 +9,7 @@ import {
   getRedirectForPath,
 } from "@/lib/cms/repository";
 import { isDraftPreviewActive } from "@/lib/sanity/client";
+import { isValidHttpOrRelativeUrl } from "@/lib/urls";
 import { siteBaseUrl } from "@/lib/sanity/env";
 
 export const revalidate = 60;
@@ -70,11 +71,16 @@ export default async function StandaloneCmsPage({ params }: StandalonePageProps)
 
   // Check if a CMS redirect exists for /<slug>
   const redirectRule = await getRedirectForPath(`/${slug}`);
-  if (redirectRule?.to_path) {
-    if (redirectRule.permanent) {
-      permanentRedirect(redirectRule.to_path);
+  const safeTarget = redirectRule?.to_path?.trim() || "";
+  if (
+    safeTarget.startsWith("/") &&
+    !safeTarget.startsWith("//") &&
+    isValidHttpOrRelativeUrl(safeTarget)
+  ) {
+    if (redirectRule!.permanent) {
+      permanentRedirect(safeTarget);
     }
-    redirect(redirectRule.to_path);
+    redirect(safeTarget);
   }
 
   // If visitor hits /<category-slug> directly, redirect cleanly to /category/<slug>

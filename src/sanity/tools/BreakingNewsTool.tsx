@@ -45,10 +45,29 @@ interface TickerHistoryItem {
 
 function toIstInputDefault(hoursAhead = 24): string {
   const target = new Date(Date.now() + hoursAhead * 60 * 60 * 1000);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(
-    target.getDate()
-  )}T${pad(target.getHours())}:${pad(target.getMinutes())}`;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  })
+    .formatToParts(target)
+    .reduce<Record<string, string>>((acc, part) => {
+      if (part.type !== "literal") acc[part.type] = part.value;
+      return acc;
+    }, {});
+  const hour = parts.hour === "24" ? "00" : parts.hour;
+  return `${parts.year}-${parts.month}-${parts.day}T${hour}:${parts.minute}`;
+}
+
+function parseIstInputToDate(value: string): Date {
+  if (!value) return new Date(NaN);
+  // Treat datetime-local value explicitly as IST (+05:30) regardless of browser timezone
+  const normalized = value.length === 16 ? `${value}:00+05:30` : `${value}+05:30`;
+  return new Date(normalized);
 }
 
 function formatIstDisplay(iso: string | undefined): string {
@@ -83,7 +102,7 @@ const BREAKING_TOOL_QUERY = /* groq */ `{
     "linked_article_id": linked_article_id._ref,
     "linked_title": linked_article_id->title_hi
   },
-  "articles": *[_type == "article" && !(_id in path("drafts.**")) && coalesce(status, "published") == "published"] | order(coalesce(published_at, _createdAt) desc)[0...50] {
+  "articles": *[_type == "article" && !(_id in path("drafts.**")) && coalesce(status, "published") == "published"] | order(coalesce(published_at, _createdAt) desc)[0...250] {
     _id,
     title_hi,
     "slug": slug_en.current,
@@ -189,7 +208,7 @@ export function BreakingNewsTool() {
       return;
     }
 
-    const expiresDate = new Date(expiresLocal);
+    const expiresDate = parseIstInputToDate(expiresLocal);
     if (Number.isNaN(expiresDate.getTime()) || expiresDate.getTime() <= Date.now()) {
       setError("End time must be in the future.");
       return;

@@ -75,7 +75,7 @@ export const breakingTicker = defineType({
     defineField({
       name: "status",
       title: "Alert State",
-      description: "Only one alert should be Active at a time. Replacing an alert marks prior ones Superseded.",
+      description: "Multiple Active alerts rotate automatically in the breaking news bar every 4.5 seconds. Mark an alert Ended to remove it.",
       type: "string",
       initialValue: "active",
       options: {

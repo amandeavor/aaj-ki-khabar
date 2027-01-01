@@ -2,6 +2,7 @@ import { ArrowUpRight, Tag } from "lucide-react";
 import Link from "next/link";
 import { StandardGridCard } from "@/components/ui/ArticleCard";
 import { NewsImage } from "@/components/ui/NewsImage";
+import { isValidHttpOrRelativeUrl } from "@/lib/urls";
 import type { Article, Author, TagItem } from "@/types/cms";
 
 interface PostArticleFooterProps {
@@ -83,7 +84,7 @@ export function PostArticleFooter({
                 <span>लेखक के सभी समाचार</span>
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>
-              {author.social_links?.x ? (
+              {author.social_links?.x && isValidHttpOrRelativeUrl(author.social_links.x) ? (
                 <a
                   href={author.social_links.x}
                   target="_blank"

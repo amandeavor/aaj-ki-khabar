@@ -132,7 +132,7 @@ export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
             <h3 className="mb-3.5 text-xs font-bold tracking-[0.12em] uppercase text-[#F5F5F5]">
               Sections
             </h3>
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[13px]">
+            <ul lang="hi" className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-[13px]">
               {sectionLinks.map((item) => {
                 const cleanHref = stegaClean(item.href);
                 const isExternal = item.target_type === "external" && cleanHref.startsWith("http");
@@ -197,7 +197,7 @@ export function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }: FooterProps) {
 
         <div className="flex flex-col gap-3 border-t border-[#F5F5F5]/14 pt-5 text-xs text-on-charcoal-muted sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © 2026 {siteSettings.site_tagline_en}. All rights reserved.
+            © {new Date().getFullYear()} {siteSettings.site_tagline_en}. All rights reserved.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <a

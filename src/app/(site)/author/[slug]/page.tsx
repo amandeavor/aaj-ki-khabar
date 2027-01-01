@@ -5,8 +5,9 @@ import { StandardGridCard } from "@/components/ui/ArticleCard";
 import { NewsImage } from "@/components/ui/NewsImage";
 import { getAuthorBySlug, getSiteSettings } from "@/lib/cms/repository";
 import { siteBaseUrl } from "@/lib/sanity/env";
+import { isValidHttpOrRelativeUrl } from "@/lib/urls";
 
-export const revalidate = 15;
+export const revalidate = 300;
 
 interface AuthorPageProps {
   params: Promise<{ slug: string }>;
@@ -20,7 +21,7 @@ export async function generateMetadata({
   const { author } = await getAuthorBySlug(slug, 1);
 
   if (!author) {
-    return { title: "लेखक प्रोफ़ाइल नहीं मिली" };
+    notFound();
   }
 
   return {
@@ -167,7 +168,7 @@ export default async function AuthorPage({
                 {author.email}
               </a>
             ) : null}
-            {author.social_links?.x ? (
+            {author.social_links?.x && isValidHttpOrRelativeUrl(author.social_links.x) ? (
               <a
                 href={author.social_links.x}
                 target="_blank"
@@ -177,7 +178,7 @@ export default async function AuthorPage({
                 X (TWITTER) ↗
               </a>
             ) : null}
-            {author.social_links?.linkedin ? (
+            {author.social_links?.linkedin && isValidHttpOrRelativeUrl(author.social_links.linkedin) ? (
               <a
                 href={author.social_links.linkedin}
                 target="_blank"
@@ -187,7 +188,7 @@ export default async function AuthorPage({
                 LINKEDIN ↗
               </a>
             ) : null}
-            {author.social_links?.facebook ? (
+            {author.social_links?.facebook && isValidHttpOrRelativeUrl(author.social_links.facebook) ? (
               <a
                 href={author.social_links.facebook}
                 target="_blank"
@@ -221,7 +222,7 @@ export default async function AuthorPage({
           >
             {Array.from({ length: results.totalPages }, (_, idx) => idx + 1).map(
               (p) => (
-                <a
+                <Link
                   key={p}
                   href={
                     p === 1
@@ -236,7 +237,7 @@ export default async function AuthorPage({
                   }`}
                 >
                   {String(p).padStart(2, "0")}
-                </a>
+                </Link>
               )
             )}
           </nav>

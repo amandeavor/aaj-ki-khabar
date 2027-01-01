@@ -27,22 +27,23 @@ export async function generateMetadata({
   const { region } = await getArticlesByRegion(slug, page);
 
   if (!region) {
-    return {
-      title: "राज्य नहीं मिला",
-      robots: { index: false, follow: false },
-    };
+    notFound();
   }
 
+  const cleanSlug = stegaClean(region.slug_en);
   const canonical =
     page > 1
-      ? `${siteBaseUrl}/state/${slug}?page=${page}`
-      : `${siteBaseUrl}/state/${slug}`;
+      ? `${siteBaseUrl}/state/${cleanSlug}?page=${page}`
+      : `${siteBaseUrl}/state/${cleanSlug}`;
 
   const heading = region.archive_title_hi?.trim() || `${region.name_hi} समाचार`;
+  const description =
+    stegaClean(region.seo_description) ||
+    `${stegaClean(region.name_hi)} की ताज़ा हिंदी खबरें, शहरवार अपडेट और प्रमुख समाचार।`;
 
   return {
     title: `${stegaClean(heading)}${page > 1 ? ` - पृष्ठ ${page}` : ""}`,
-    description: stegaClean(region.seo_description),
+    description,
     alternates: { canonical },
   };
 }

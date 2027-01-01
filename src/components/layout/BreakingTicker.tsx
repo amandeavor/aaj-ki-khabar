@@ -64,13 +64,18 @@ export function BreakingTicker({
     return () => window.clearInterval(timer);
   }, [activeTickers.length]);
 
-  // Lightweight background sync on tab focus or every 15s
+  // Lightweight background sync on tab focus (throttled) or every 90s
   useEffect(() => {
     let cancelled = false;
+    let lastSyncMs = 0;
+    const MIN_SYNC_GAP_MS = 30_000;
 
-    async function syncTicker() {
+    async function syncTicker(force = false) {
+      const now = Date.now();
+      if (!force && now - lastSyncMs < MIN_SYNC_GAP_MS) return;
+      lastSyncMs = now;
       try {
-        const res = await fetch("/api/breaking", { cache: "no-store" });
+        const res = await fetch("/api/breaking");
         if (!res.ok) return;
         const data = (await res.json()) as {
           tickers?: BreakingTickerType[];
@@ -90,16 +95,16 @@ export function BreakingTicker({
 
     const onVisibility = () => {
       if (document.visibilityState === "visible") {
-        void syncTicker();
+        void syncTicker(false);
       }
     };
     document.addEventListener("visibilitychange", onVisibility);
 
     const interval = window.setInterval(() => {
       if (document.visibilityState === "visible") {
-        void syncTicker();
+        void syncTicker(true);
       }
-    }, 15_000);
+    }, 90_000);
 
     return () => {
       cancelled = true;

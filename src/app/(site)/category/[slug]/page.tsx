@@ -22,22 +22,23 @@ export async function generateMetadata({
   const { category } = await getArticlesByCategory(slug, page);
 
   if (!category) {
-    return {
-      title: "श्रेणी नहीं मिली",
-      robots: { index: false, follow: false },
-    };
+    notFound();
   }
 
+  const cleanSlug = stegaClean(category.slug_en);
   const canonical =
     page > 1
-      ? `${siteBaseUrl}/category/${slug}?page=${page}`
-      : `${siteBaseUrl}/category/${slug}`;
+      ? `${siteBaseUrl}/category/${cleanSlug}?page=${page}`
+      : `${siteBaseUrl}/category/${cleanSlug}`;
 
   const heading = category.archive_title_hi?.trim() || `${category.name_hi} समाचार`;
+  const description =
+    stegaClean(category.seo_description) ||
+    `${stegaClean(category.name_hi)} की ताज़ा हिंदी खबरें, विश्लेषण और प्रमुख अपडेट।`;
 
   return {
     title: `${stegaClean(heading)}${page > 1 ? ` - पृष्ठ ${page}` : ""}`,
-    description: stegaClean(category.seo_description),
+    description,
     alternates: { canonical },
   };
 }

@@ -147,6 +147,12 @@ function TaxonomyDropdownBase({
             id={id}
             value={currentRef}
             onChange={handleChange}
+            onFocus={() => {
+              void fetchTaxonomyCatalog(client, { force: false }).then((result) => {
+                const mapped = mapCatalogToItems(result, kind);
+                if (mapped.length > 0) setItems(mapped);
+              });
+            }}
             disabled={Boolean(readOnly) || (loading && items.length === 0)}
             fontSize={2}
             padding={3}

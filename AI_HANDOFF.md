@@ -1,5 +1,7 @@
 # AI Coding Agent Handoff — Taaza Samachar (`ताज़ा समाचार`)
 
+> **Update Notice (2027-01-01):** Some sections below reflect an earlier migration snapshot (`aaj-ki-khabar`, `seed.ts`, `Tiro Devanagari Hindi`, `TopUtilityBar`, `epaper`, `revalidate = 60`). The live repository now uses Cloudflare Worker `tazakhabar` ([wrangler.jsonc](file:///e:/Personal/Projects/News%20website/wrangler.jsonc)) plus Vercel `bom1` ([vercel.json](file:///e:/Personal/Projects/News%20website/vercel.json)), `src/data/defaults.ts`, Google Fonts (`Noto Serif Devanagari` + `Mukta` + `Archivo` + `Instrument Serif`), and `revalidate = 300`.
+
 > **Purpose of this document:** Complete technical context, design system, deployment architecture, live CMS diagnostic results, required skills, and an actionable checklist for the next AI coding agent taking over this repository.
 
 ---

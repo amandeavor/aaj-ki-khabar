@@ -100,6 +100,8 @@ export function ArticleJsonLd({
       {
         "@type": "ImageObject",
         url: featuredImageAbs,
+        ...(article.featured_image.width ? { width: article.featured_image.width } : {}),
+        ...(article.featured_image.height ? { height: article.featured_image.height } : {}),
       },
     ],
     datePublished: toISTIsoString(article.published_at),

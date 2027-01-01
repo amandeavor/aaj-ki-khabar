@@ -80,5 +80,24 @@ export default defineConfig({
   },
   schema: {
     types: schemaTypes,
+    templates: (prev) => [
+      ...prev,
+      {
+        id: "category-term",
+        title: "Category",
+        schemaType: "categoryOrRegion",
+        value: {
+          kind: "category",
+        },
+      },
+      {
+        id: "region-term",
+        title: "State / Region",
+        schemaType: "categoryOrRegion",
+        value: {
+          kind: "region",
+        },
+      },
+    ],
   },
 });

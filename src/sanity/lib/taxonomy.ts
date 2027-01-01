@@ -48,16 +48,25 @@ function formatTaxonomyLabel(nameHi: string, slug: string): string {
 
 let inflightRead: Promise<TaxonomyCatalog> | null = null;
 let cachedCatalog: TaxonomyCatalog | null = null;
+let cachedAtMs = 0;
+const CACHE_TTL_MS = 10_000;
+
+export function invalidateTaxonomyCache(): void {
+  cachedCatalog = null;
+  cachedAtMs = 0;
+}
 
 /**
  * Pure read-only taxonomy loader for Studio dropdowns.
- * Never mutates or seeds the dataset during form or dashboard load.
+ * Uses a short TTL cache so newly created states/categories appear quickly
+ * without requiring a full browser reload.
  */
 export async function fetchTaxonomyCatalog(
   client: SanityClient,
   options?: { force?: boolean }
 ): Promise<TaxonomyCatalog> {
-  if (!options?.force && cachedCatalog) {
+  const isFresh = cachedCatalog && Date.now() - cachedAtMs < CACHE_TTL_MS;
+  if (!options?.force && isFresh && cachedCatalog) {
     return cachedCatalog;
   }
 
@@ -71,18 +80,22 @@ export async function fetchTaxonomyCatalog(
         terms: Array<{
           _id: string;
           name_hi: string;
-          slug: string;
+          slug?: string | null;
           kind: "category" | "region";
           display_order?: number;
+          parent_name?: string | null;
+          parent_slug?: string | null;
         }>;
         authors: AuthorOption[];
       }>(/* groq */ `{
-        "terms": *[_type == "categoryOrRegion" && !defined(parent_id) && !(_id in path("drafts.**"))] | order(display_order asc, name_hi asc) {
+        "terms": *[_type == "categoryOrRegion" && !(_id in path("drafts.**"))] | order(display_order asc, name_hi asc) {
           _id,
           name_hi,
-          "slug": slug_en.current,
+          "slug": coalesce(slug_en.current, ""),
           kind,
-          display_order
+          display_order,
+          "parent_name": parent_id->name_hi,
+          "parent_slug": parent_id->slug_en.current
         },
         "authors": *[_type == "author" && !(_id in path("drafts.**"))] | order(name_hi asc) {
           _id,
@@ -92,10 +105,19 @@ export async function fetchTaxonomyCatalog(
         }
       }`);
 
-      const terms = (raw?.terms ?? []).map((t) => ({
-        ...t,
-        label: formatTaxonomyLabel(t.name_hi, t.slug),
-      }));
+      const terms = (raw?.terms ?? []).map((t) => {
+        const slug = t.slug || "";
+        const baseLabel = formatTaxonomyLabel(t.name_hi, slug);
+        const label = t.parent_name ? `${t.name_hi} (${t.parent_name})` : baseLabel;
+        return {
+          _id: t._id,
+          name_hi: t.name_hi,
+          slug,
+          kind: t.kind,
+          display_order: t.display_order,
+          label,
+        };
+      });
 
       const catalog: TaxonomyCatalog = {
         categories: terms.filter((t) => t.kind === "category"),
@@ -103,6 +125,7 @@ export async function fetchTaxonomyCatalog(
         authors: raw?.authors ?? [],
       };
       cachedCatalog = catalog;
+      cachedAtMs = Date.now();
       return catalog;
     } catch (err) {
       return {

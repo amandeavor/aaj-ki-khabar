@@ -74,7 +74,7 @@ interface ActiveTicker {
 type FilterTab = "all" | "draft" | "in_review" | "scheduled" | "live" | "archived";
 
 const DASHBOARD_OVERVIEW_QUERY = /* groq */ `{
-  "articles": *[_type == "article"] | order(_updatedAt desc)[0...100] {
+  "articles": *[_type == "article"] | order(_updatedAt desc)[0...400] {
     _id,
     title_hi,
     "slug": slug_en.current,

@@ -192,7 +192,6 @@ function wrapBreakingPublish(
         const doc = (props.draft ?? props.published) as
           | { _id?: string; status?: string; is_breaking?: boolean; started_at?: string }
           | undefined;
-        const cleanId = props.id.replace(/^drafts\./, "");
         const isActive =
           (doc?.status ? doc.status === "active" : true) &&
           doc?.is_breaking !== false;
@@ -208,25 +207,6 @@ function wrapBreakingPublish(
             })
             .commit()
             .catch(() => null);
-
-          // Supersede any other active breaking ticker so only one alert is live
-          const otherActives = await client.fetch<string[]>(
-            `*[_type == "breakingTicker" && !(_id in [$draftId, $pubId]) && (status == "active" || is_breaking == true)]._id`,
-            { draftId: `drafts.${cleanId}`, pubId: cleanId }
-          );
-          if (otherActives.length > 0) {
-            const tx = client.transaction();
-            for (const otherId of otherActives) {
-              tx.patch(otherId, (p) =>
-                p.set({
-                  status: "superseded",
-                  is_breaking: false,
-                  ended_at: nowIso,
-                })
-              );
-            }
-            await tx.commit().catch(() => null);
-          }
         }
 
         await result.onHandle?.();

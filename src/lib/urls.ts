@@ -31,11 +31,19 @@ export function normalizeUrlPath(rawPath: string | null | undefined): string {
   const trimmed = (rawPath || "").trim();
   if (!trimmed) return "/";
   const withoutOrigin = trimmed.replace(/^https?:\/\/[^/]+/i, "");
-  const withLeadingSlash = withoutOrigin.startsWith("/")
-    ? withoutOrigin
-    : `/${withoutOrigin}`;
-  if (withLeadingSlash === "/") return "/";
-  return withLeadingSlash.replace(/\/+$/, "").toLowerCase();
+  const withoutQueryOrHash = withoutOrigin.split(/[?#]/, 1)[0] || "/";
+  const rawSegments = withoutQueryOrHash.replace(/\\/g, "/").split("/");
+  const resolved: string[] = [];
+  for (const seg of rawSegments) {
+    if (!seg || seg === ".") continue;
+    if (seg === "..") {
+      resolved.pop();
+      continue;
+    }
+    resolved.push(seg);
+  }
+  if (resolved.length === 0) return "/";
+  return `/${resolved.join("/")}`.toLowerCase();
 }
 
 export function getArticleSectionSlug(
@@ -59,8 +67,9 @@ export function getArticleCanonicalUrl(
   article: Pick<Article, "slug_en" | "section_slug" | "category" | "canonical_url">,
   baseUrl: string
 ): string {
-  if (article.canonical_url?.trim()) {
-    return article.canonical_url.trim();
+  const custom = article.canonical_url?.trim();
+  if (custom && /^https?:\/\//i.test(custom) && isValidHttpOrRelativeUrl(custom)) {
+    return custom;
   }
   const cleanBase = baseUrl.replace(/\/+$/, "");
   return `${cleanBase}${getArticlePath(article)}`;
@@ -69,8 +78,9 @@ export function getArticleCanonicalUrl(
 export function isValidHttpOrRelativeUrl(value: string | undefined | null): boolean {
   const trimmed = (value || "").trim();
   if (!trimmed) return false;
+  if (/[\u0000-\u001F\u007F]/.test(trimmed)) return false;
   if (trimmed.startsWith("/")) {
-    return !trimmed.startsWith("//");
+    return !trimmed.startsWith("//") && !trimmed.includes("\\");
   }
   try {
     const parsed = new URL(trimmed);
@@ -87,7 +97,7 @@ export function isValidSocialEmbedUrl(
   if (!url?.trim()) return false;
   try {
     const parsed = new URL(url.trim());
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    if (parsed.protocol !== "https:") return false;
     const host = parsed.hostname.toLowerCase();
     if (platform === "youtube") {
       return (
@@ -104,7 +114,7 @@ export function isValidSocialEmbedUrl(
     if (platform === "instagram") {
       return host === "instagram.com" || host === "www.instagram.com";
     }
-    return true;
+    return false;
   } catch {
     return false;
   }
@@ -127,8 +137,10 @@ export function buildNavHref(item: Partial<NavMenuItem> & {
       return item.region_slug ? `/state/${item.region_slug}` : "/state/uttarakhand";
     case "page":
       return item.page_slug ? `/${item.page_slug}` : "/";
-    case "external":
-      return item.external_url?.trim() || "#";
+    case "external": {
+      const candidate = item.external_url?.trim() || "";
+      return isValidHttpOrRelativeUrl(candidate) ? candidate : "#";
+    }
     default:
       return item.href?.trim() || "/";
   }

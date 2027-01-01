@@ -24,6 +24,10 @@ interface SanityRevalidatePayload {
   operation?: "create" | "update" | "delete";
 }
 
+const SAFE_SLUG_RE = /^[a-z0-9-]{1,160}$/;
+const SAFE_TAG_RE = /^[a-zA-Z0-9:_-]{1,80}$/;
+const MAX_CUSTOM_TAGS = 20;
+
 const EXPECTED_TYPES = new Set([
   "article",
   "siteSettings",
@@ -151,12 +155,27 @@ export async function POST(req: NextRequest) {
   const pathsToRevalidate = new Set<string>(["/"]);
   const indexNowUrls: string[] = [];
 
-  const resolvedSlug =
+  const rawResolvedSlug =
     body.slug ||
     (typeof body.slug_en === "string"
       ? body.slug_en
       : body.slug_en?.current);
-  const resolvedSection = body.section_slug || body.category || "india";
+  const resolvedSlug =
+    rawResolvedSlug && SAFE_SLUG_RE.test(rawResolvedSlug)
+      ? rawResolvedSlug
+      : undefined;
+  const rawSection = body.section_slug || body.category || "india";
+  const resolvedSection = SAFE_SLUG_RE.test(rawSection) ? rawSection : "india";
+  const safeCategory =
+    body.category && SAFE_SLUG_RE.test(body.category) ? body.category : undefined;
+  const safePrevCategory =
+    body.previous_category && SAFE_SLUG_RE.test(body.previous_category)
+      ? body.previous_category
+      : undefined;
+  const safeRegion =
+    body.region && SAFE_SLUG_RE.test(body.region) ? body.region : undefined;
+  const safeAuthor =
+    body.author && SAFE_SLUG_RE.test(body.author) ? body.author : undefined;
 
   switch (body._type) {
     case "article": {
@@ -176,26 +195,26 @@ export async function POST(req: NextRequest) {
           indexNowUrls.push(`${siteBaseUrl}${articlePath}`, `${siteBaseUrl}/`);
         }
       }
-      if (body.category) {
-        tagsToRevalidate.add(`category:${body.category}`);
-        pathsToRevalidate.add(`/category/${body.category}`);
-        pathsToRevalidate.add(`/category/${body.category}/rss.xml`);
+      if (safeCategory) {
+        tagsToRevalidate.add(`category:${safeCategory}`);
+        pathsToRevalidate.add(`/category/${safeCategory}`);
+        pathsToRevalidate.add(`/category/${safeCategory}/rss.xml`);
       }
-      if (body.previous_category && body.previous_category !== body.category) {
-        tagsToRevalidate.add(`category:${body.previous_category}`);
-        pathsToRevalidate.add(`/category/${body.previous_category}`);
-        pathsToRevalidate.add(`/category/${body.previous_category}/rss.xml`);
+      if (safePrevCategory && safePrevCategory !== safeCategory) {
+        tagsToRevalidate.add(`category:${safePrevCategory}`);
+        pathsToRevalidate.add(`/category/${safePrevCategory}`);
+        pathsToRevalidate.add(`/category/${safePrevCategory}/rss.xml`);
         if (resolvedSlug) {
-          pathsToRevalidate.add(`/${body.previous_category}/${resolvedSlug}`);
+          pathsToRevalidate.add(`/${safePrevCategory}/${resolvedSlug}`);
         }
       }
-      if (body.region) {
-        tagsToRevalidate.add(`region:${body.region}`);
-        pathsToRevalidate.add(`/state/${body.region}`);
+      if (safeRegion) {
+        tagsToRevalidate.add(`region:${safeRegion}`);
+        pathsToRevalidate.add(`/state/${safeRegion}`);
       }
-      if (body.author) {
-        tagsToRevalidate.add(`author:${body.author}`);
-        pathsToRevalidate.add(`/author/${body.author}`);
+      if (safeAuthor) {
+        tagsToRevalidate.add(`author:${safeAuthor}`);
+        pathsToRevalidate.add(`/author/${safeAuthor}`);
       }
       break;
     }
@@ -253,9 +272,15 @@ export async function POST(req: NextRequest) {
   }
 
   if (Array.isArray(body.tags)) {
+    let added = 0;
     for (const tag of body.tags) {
-      if (typeof tag === "string" && tag.trim()) {
-        tagsToRevalidate.add(tag.trim());
+      if (added >= MAX_CUSTOM_TAGS) break;
+      if (typeof tag === "string") {
+        const clean = tag.trim();
+        if (SAFE_TAG_RE.test(clean)) {
+          tagsToRevalidate.add(clean);
+          added += 1;
+        }
       }
     }
   }

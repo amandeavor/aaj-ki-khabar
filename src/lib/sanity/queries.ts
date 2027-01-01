@@ -39,6 +39,28 @@ const authorProjection = /* groq */ `
   }
 `;
 
+const articleCardProjection = /* groq */ `
+  "id": _id,
+  title_hi,
+  "summary_hi": coalesce(summary_hi, body[_type == "block"][0].children[0].text, ""),
+  "slug_en": coalesce(slug_en.current, _id),
+  "section_slug": coalesce(section_slug, category_id->slug_en.current, "india"),
+  featured_image {
+    "asset_url": coalesce(image.asset->url, asset_url, "/images/news-placeholder.svg"),
+    "alt_text_hi": coalesce(alt_text_hi, ^.title_hi, "समाचार चित्र")
+  },
+  "category": category_id->{ "id": _id, name_hi, "slug_en": slug_en.current, kind },
+  "region": region_id->{ "id": _id, name_hi, "slug_en": slug_en.current, kind },
+  "author": author_id->{ "id": _id, name_hi, "slug": coalesce(slug.current, _id) },
+  "status": coalesce(status, "published"),
+  "is_breaking": coalesce(is_breaking, false),
+  "is_breaking_bulletin": coalesce(is_breaking_bulletin, false),
+  "is_live_blog": false,
+  "is_opinion": coalesce(is_opinion, false),
+  "published_at": coalesce(published_at, _createdAt),
+  "updated_at": coalesce(updated_at, _updatedAt)
+`;
+
 const articleSummaryProjection = /* groq */ `
   "id": _id,
   title_hi,
@@ -48,6 +70,8 @@ const articleSummaryProjection = /* groq */ `
   "section_slug": coalesce(section_slug, category_id->slug_en.current, "india"),
   featured_image {
     "asset_url": coalesce(image.asset->url, asset_url, "/images/news-placeholder.svg"),
+    "width": image.asset->metadata.dimensions.width,
+    "height": image.asset->metadata.dimensions.height,
     "alt_text_hi": coalesce(alt_text_hi, ^.title_hi, "समाचार चित्र"),
     "caption_hi": coalesce(caption_hi, ""),
     "credit": coalesce(credit, "")
@@ -58,7 +82,11 @@ const articleSummaryProjection = /* groq */ `
   "category": category_id->{ ${categoryProjection} },
   "subcategory": subcategory_id->{ ${categoryProjection} },
   "region": region_id->{ ${categoryProjection} },
-  "tags": [],
+  "tags": coalesce(tags[]->{
+    "id": _id,
+    name_hi,
+    "slug_en": coalesce(slug_en.current, _id)
+  }, []),
   "author_id": author_id._ref,
   "author": author_id->{ ${authorProjection} },
   "status": coalesce(status, "published"),
@@ -114,9 +142,9 @@ const navLinkProjection = /* groq */ `
 
 const siteSettingsProjection = /* groq */ `
   "featured_lead_id": featured_lead._ref,
-  "featured_lead": featured_lead->{ ${articleSummaryProjection} },
-  "supporting_leads": coalesce(supporting_leads[]->{ ${articleSummaryProjection} }, []),
-  "trending_articles": coalesce(trending_articles[]->{ ${articleSummaryProjection} }, []),
+  "featured_lead": featured_lead->{ ${articleCardProjection} },
+  "supporting_leads": coalesce(supporting_leads[]->{ ${articleCardProjection} }, []),
+  "trending_articles": coalesce(trending_articles[]->{ ${articleCardProjection} }, []),
   "show_breaking_ticker": coalesce(show_breaking_ticker, true),
   "show_latest_wire": coalesce(show_latest_wire, true),
   "show_regional_section": coalesce(show_regional_section, true),
@@ -233,25 +261,25 @@ function buildHomepageQuery(articleFilter: string) {
       is_breaking
     },
     "latestArticles": *[${articleFilter}] | ${ARTICLE_ORDER}[0...16] {
-      ${articleSummaryProjection}
+      ${articleCardProjection}
     },
-    "regions": *[_type == "categoryOrRegion" && kind == "region"] | order(display_order asc, name_hi asc) {
+    "regions": *[_type == "categoryOrRegion" && kind == "region" && !defined(parent_id)] | order(display_order asc, name_hi asc) {
       ${categoryProjection},
       "articles": *[${articleFilter} && (region_id._ref == ^._id || region_id->parent_id._ref == ^._id)] | ${ARTICLE_ORDER}[0...6] {
-        ${articleSummaryProjection}
+        ${articleCardProjection}
       }
     },
     "categories": *[_type == "categoryOrRegion" && kind == "category" && !defined(parent_id)] | order(display_order asc, name_hi asc) {
       ${categoryProjection},
       "articles": *[${articleFilter} && (category_id._ref == ^._id || subcategory_id._ref == ^._id)] | ${ARTICLE_ORDER}[0...8] {
-        ${articleSummaryProjection}
+        ${articleCardProjection}
       }
     },
     "opinionArticles": *[${articleFilter} && is_opinion == true] | ${ARTICLE_ORDER}[0...6] {
-      ${articleSummaryProjection}
+      ${articleCardProjection}
     },
     "fallbackTrending": *[${articleFilter} && defined(trending_rank)] | order(trending_rank asc, coalesce(published_at, _createdAt) desc, _id desc)[0...4] {
-      ${articleSummaryProjection}
+      ${articleCardProjection}
     }
   }`;
 }

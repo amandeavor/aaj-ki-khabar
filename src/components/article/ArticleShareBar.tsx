@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, Check, ChevronDown, Link2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface ArticleShareBarProps {
   title: string;
@@ -10,6 +10,29 @@ interface ArticleShareBarProps {
 
 export function ArticleShareBar({ title, url }: ArticleShareBarProps) {
   const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    function handlePointerDown(event: MouseEvent) {
+      if (
+        detailsRef.current?.open &&
+        !detailsRef.current.contains(event.target as Node)
+      ) {
+        detailsRef.current.open = false;
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && detailsRef.current?.open) {
+        detailsRef.current.open = false;
+      }
+    }
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
   const encodedUrl = encodeURIComponent(url);
   const encodedTitle = encodeURIComponent(title);
   const whatsappHref = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${title} — ${url}`)}`;
@@ -55,7 +78,7 @@ export function ArticleShareBar({ title, url }: ArticleShareBarProps) {
           {status === "copied" ? "लिंक कॉपी हुआ" : "लिंक कॉपी करें"}
         </button>
 
-        <details className="group relative ms-auto sm:ms-0">
+        <details ref={detailsRef} className="group relative ms-auto sm:ms-0">
           <summary
             aria-label="साझा करने के और विकल्प"
             className="flex min-h-10 list-none cursor-pointer items-center gap-1 rounded-lg border border-rule bg-panel px-3 text-xs font-semibold transition-colors hover:border-accent/55 [&::-webkit-details-marker]:hidden"
@@ -73,6 +96,9 @@ export function ArticleShareBar({ title, url }: ArticleShareBarProps) {
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => {
+                    if (detailsRef.current) detailsRef.current.open = false;
+                  }}
                   className="flex min-h-9 items-center justify-between rounded-lg px-3 transition-colors hover:bg-accent hover:text-on-accent"
                 >
                   <span>{label}</span>

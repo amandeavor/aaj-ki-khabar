@@ -19,10 +19,12 @@ const KRUTI_EXTENDED_CHARS_RE =
   /[\u00A1-\u00FF]/g; // Extended Latin glyphs common in Kruti Dev / Chanakya clipboard output
 
 const KRUTI_SIGNATURE_TOKENS_RE =
-  /\b(?:izns'k|mRrjk\[k\.M|fnYyh|Hkkjr|ljdkj|iqfyl|dk;ZØe|ea=h|foHkkx|fuca\/k|leL;k|fd;k|gSA|gSa|jgk|jgh|jgss|ds|dh|esa|ij|ls|tks|ugha)\b/g;
+  /\b(?:izns'k|mRrjk\[k\.M|fnYyh|Hkkjr|ljdkj|iqfyl|dk;ZØe|ea=h|foHkkx|fuca\/k|leL;k|fd;k|gSA|gSa|jgk|jgh|jgss|ugha)\b/g;
+
+const KRUTI_SHORT_TOKENS_RE = /\b(?:ds|dh|esa|ij|ls|tks)\b/g;
 
 const MID_WORD_KRUTI_PUNCT_RE =
-  /[A-Za-z][;'=\[\]\\~`\/][A-Za-z]/g;
+  /[A-Za-z][\[\]\\~`][A-Za-z]/g;
 
 const KRUTI_TRAILING_MODIFIER_RE =
   /\b[a-z]{2,}[A-Z](?:[a-z]{1,2})?\b/g;
@@ -38,15 +40,23 @@ export function detectLegacyHindiFont(input: string | null | undefined): LegacyF
 
   const text = input.trim();
   const hasDevanagari = /[\u0900-\u097F]/.test(text);
+  // Strip URLs and email addresses before checking Kruti Dev heuristics (guard @ check to prevent ReDoS)
+  const textWithoutUrls = text.includes("://") || text.includes("@")
+    ? text
+        .replace(/https?:\/\/[^\s<>"{}|\\^`]+/gi, " ")
+        .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, " ")
+    : text;
 
   // Extended Latin glyphs from Windows-1252 Kruti Dev / Chanakya copy-paste
-  const extendedMatches = text.match(KRUTI_EXTENDED_CHARS_RE) ?? [];
-  const signatureMatches = text.match(KRUTI_SIGNATURE_TOKENS_RE) ?? [];
-  const midPunctMatches = text.match(MID_WORD_KRUTI_PUNCT_RE) ?? [];
+  const extendedMatches = textWithoutUrls.match(KRUTI_EXTENDED_CHARS_RE) ?? [];
+  const signatureMatches = textWithoutUrls.match(KRUTI_SIGNATURE_TOKENS_RE) ?? [];
+  const shortTokenMatches = textWithoutUrls.match(KRUTI_SHORT_TOKENS_RE) ?? [];
+  const midPunctMatches = textWithoutUrls.match(MID_WORD_KRUTI_PUNCT_RE) ?? [];
 
   const detected = new Set<string>([
     ...extendedMatches,
     ...signatureMatches,
+    ...(shortTokenMatches.length >= 3 ? shortTokenMatches : []),
     ...midPunctMatches,
   ]);
 
@@ -59,7 +69,11 @@ export function detectLegacyHindiFont(input: string | null | undefined): LegacyF
     };
   }
 
-  if (signatureMatches.length > 0 || midPunctMatches.length > 0) {
+  if (
+    signatureMatches.length > 0 ||
+    midPunctMatches.length > 0 ||
+    (!hasDevanagari && shortTokenMatches.length >= 3)
+  ) {
     return {
       isLegacy: true,
       detectedPatterns: Array.from(detected).slice(0, 5),
@@ -491,8 +505,10 @@ export function extractPlainTextFromBlocks(
   if (!Array.isArray(blocks)) return "";
   return blocks
     .map((block) => {
-      if (block._type === "block") {
-        return block.children.map((span) => span.text).join("");
+      if (block && block._type === "block" && Array.isArray(block.children)) {
+        return block.children
+          .map((span) => (span && typeof span.text === "string" ? span.text : ""))
+          .join("");
       }
       return "";
     })
